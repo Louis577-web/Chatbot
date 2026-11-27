@@ -1,0 +1,62 @@
+{
+ "_note": "DONNÉES FICTIVES pour les tests",
+ "live_market": {
+  "session": {
+   "status": "closed",
+   "timestamp": 1795780800
+  },
+  "actions": [
+   {
+    "symbol": "IAM",
+    "emetteur": {
+     "fr": "SOCIETE FICTIVE IAM"
+    },
+    "secteur": {
+     "fr": "Secteur fictif"
+    },
+    "statut": {
+     "fr": "T"
+    },
+    "dernierCours": 50.0,
+    "reference": 50.0,
+    "variation": 0.0,
+    "volume": 50000.0,
+    "nbTransactions": 10
+   },
+   {
+    "symbol": "DIS",
+    "emetteur": {
+     "fr": "SOCIETE FICTIVE DIS"
+    },
+    "secteur": {
+     "fr": "Secteur fictif"
+    },
+    "statut": {
+     "fr": "S"
+    },
+    "dernierCours": 20.0,
+    "reference": 20.0,
+    "variation": 0.0,
+    "volume": 0,
+    "nbTransactions": 0
+   },
+   {
+    "symbol": "BAL",
+    "emetteur": {
+     "fr": "SOCIETE FICTIVE BAL"
+    },
+    "secteur": {
+     "fr": "Secteur fictif"
+    },
+    "statut": {
+     "fr": "NT"
+    },
+    "dernierCours": 30.0,
+    "reference": 30.0,
+    "variation": 0.0,
+    "volume": 0,
+    "nbTransactions": 0
+   }
+  ]
+ }
+}

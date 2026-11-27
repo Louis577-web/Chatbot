@@ -7,14 +7,14 @@ from app.data.bvc import (ClientBVC, FormatInattendu, SourceIndisponible, parser
                           parser_live)
 from tests.conftest import fixture_live, lire_fixture
 
-HIST_IAM = "bvc_historique_IAM_2026-10-01_2026-11-27.json"
+HIST_IAM = "historique_fictif.json"
 
 
-def test_historique_reel_iam_lu_et_trie():
+def test_historique_lu_et_trie():
     barres = parser_historique(lire_fixture(HIST_IAM), "IAM")
     assert barres[0].seance < barres[-1].seance
     assert barres[-1].seance == date(2026, 11, 27)
-    assert barres[-1].cloture == 89
+    assert barres[-1].cloture == 50.0
 
 
 def test_les_deux_pages_officielles_concordent_sur_iam():
@@ -65,7 +65,7 @@ def test_source_en_panne_http():
 
 
 def test_cours_absent_dans_la_source_reste_absent():
-    # cas réel observé : séances de juillet 2026 avec volume mais sans cours
+    # cas réellement observé dans la source (juillet 2026) : volume sans cours
     data = json.loads(lire_fixture(HIST_IAM))
     data["items"][5].update(ouverture=None, dernierCours=None, plusHaut=None, plusBas=None)
     barres = parser_historique(json.dumps(data), "IAM")

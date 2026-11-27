@@ -90,4 +90,4 @@ def lire_fixture(nom: str) -> str:
 
 
 def fixture_live() -> dict:
-    return json.loads(lire_fixture("bvc_live_actions_2026-11-27.json"))
+    return json.loads(lire_fixture("live_fictif.json"))

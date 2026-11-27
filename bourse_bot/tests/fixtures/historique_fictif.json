@@ -1,0 +1,181 @@
+{
+ "_note": "DONNÉES FICTIVES pour les tests — structure de la source officielle, aucune valeur réelle",
+ "totalCount": 7,
+ "items": [
+  {
+   "seance": "27/11/2026",
+   "timestamp": 0,
+   "symbol": "IAM  ",
+   "libelle": {
+    "fr": "SOCIETE FICTIVE"
+   },
+   "ouverture": 50.0,
+   "dernierCours": 50.0,
+   "coursReference": null,
+   "plusHaut": 50.5,
+   "plusBas": 49.5,
+   "titresEchanges": 1000,
+   "volumeEchanges": 50000.0,
+   "nbTransactions": 10,
+   "capitalisation": 0,
+   "variation": null,
+   "emetteur": "",
+   "statut": {
+    "fr": ""
+   },
+   "mode_cotation": {
+    "fr": ""
+   }
+  },
+  {
+   "seance": "26/11/2026",
+   "timestamp": 0,
+   "symbol": "IAM  ",
+   "libelle": {
+    "fr": "SOCIETE FICTIVE"
+   },
+   "ouverture": 49.5,
+   "dernierCours": 49.5,
+   "coursReference": null,
+   "plusHaut": 50.0,
+   "plusBas": 49.0,
+   "titresEchanges": 1000,
+   "volumeEchanges": 49500.0,
+   "nbTransactions": 10,
+   "capitalisation": 0,
+   "variation": null,
+   "emetteur": "",
+   "statut": {
+    "fr": ""
+   },
+   "mode_cotation": {
+    "fr": ""
+   }
+  },
+  {
+   "seance": "25/11/2026",
+   "timestamp": 0,
+   "symbol": "IAM  ",
+   "libelle": {
+    "fr": "SOCIETE FICTIVE"
+   },
+   "ouverture": 49.0,
+   "dernierCours": 49.0,
+   "coursReference": null,
+   "plusHaut": 49.5,
+   "plusBas": 48.5,
+   "titresEchanges": 1000,
+   "volumeEchanges": 49000.0,
+   "nbTransactions": 10,
+   "capitalisation": 0,
+   "variation": null,
+   "emetteur": "",
+   "statut": {
+    "fr": ""
+   },
+   "mode_cotation": {
+    "fr": ""
+   }
+  },
+  {
+   "seance": "24/11/2026",
+   "timestamp": 0,
+   "symbol": "IAM  ",
+   "libelle": {
+    "fr": "SOCIETE FICTIVE"
+   },
+   "ouverture": 48.5,
+   "dernierCours": 48.5,
+   "coursReference": null,
+   "plusHaut": 49.0,
+   "plusBas": 48.0,
+   "titresEchanges": 1000,
+   "volumeEchanges": 48500.0,
+   "nbTransactions": 10,
+   "capitalisation": 0,
+   "variation": null,
+   "emetteur": "",
+   "statut": {
+    "fr": ""
+   },
+   "mode_cotation": {
+    "fr": ""
+   }
+  },
+  {
+   "seance": "23/11/2026",
+   "timestamp": 0,
+   "symbol": "IAM  ",
+   "libelle": {
+    "fr": "SOCIETE FICTIVE"
+   },
+   "ouverture": 48.0,
+   "dernierCours": 48.0,
+   "coursReference": null,
+   "plusHaut": 48.5,
+   "plusBas": 47.5,
+   "titresEchanges": 1000,
+   "volumeEchanges": 48000.0,
+   "nbTransactions": 10,
+   "capitalisation": 0,
+   "variation": null,
+   "emetteur": "",
+   "statut": {
+    "fr": ""
+   },
+   "mode_cotation": {
+    "fr": ""
+   }
+  },
+  {
+   "seance": "20/11/2026",
+   "timestamp": 0,
+   "symbol": "IAM  ",
+   "libelle": {
+    "fr": "SOCIETE FICTIVE"
+   },
+   "ouverture": 47.5,
+   "dernierCours": 47.5,
+   "coursReference": null,
+   "plusHaut": 48.0,
+   "plusBas": 47.0,
+   "titresEchanges": 1000,
+   "volumeEchanges": 47500.0,
+   "nbTransactions": 10,
+   "capitalisation": 0,
+   "variation": null,
+   "emetteur": "",
+   "statut": {
+    "fr": ""
+   },
+   "mode_cotation": {
+    "fr": ""
+   }
+  },
+  {
+   "seance": "19/11/2026",
+   "timestamp": 0,
+   "symbol": "IAM  ",
+   "libelle": {
+    "fr": "SOCIETE FICTIVE"
+   },
+   "ouverture": 47.0,
+   "dernierCours": 47.0,
+   "coursReference": null,
+   "plusHaut": 47.5,
+   "plusBas": 46.5,
+   "titresEchanges": 1000,
+   "volumeEchanges": 47000.0,
+   "nbTransactions": 10,
+   "capitalisation": 0,
+   "variation": null,
+   "emetteur": "",
+   "statut": {
+    "fr": ""
+   },
+   "mode_cotation": {
+    "fr": ""
+   }
+  }
+ ]
+}
