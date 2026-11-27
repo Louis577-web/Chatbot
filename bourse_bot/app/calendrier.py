@@ -1,0 +1,106 @@
+"""Calendrier des séances de la Bourse de Casablanca.
+
+Principe de prudence : une année non vérifiée lève CalendrierNonVerifie
+(aucune devinette), et une fête religieuse non confirmée compte comme fermée.
+"""
+from __future__ import annotations
+
+from datetime import date, timedelta
+
+
+class CalendrierNonVerifie(Exception):
+    """Le calendrier officiel de cette année n'est pas renseigné / vérifié."""
+
+
+class Calendrier:
+    def __init__(self, data: dict):
+        self.data = data
+        self._feries: dict[date, dict] = {}
+        for annee, contenu in (data.get("annees") or {}).items():
+            for j in contenu.get("jours_feries") or []:
+                d = j["date"] if isinstance(j["date"], date) else date.fromisoformat(str(j["date"]))
+                self._feries[d] = j
+        self.horaires = data.get("horaires_normaux", {})
+
+    # --- vérifications -------------------------------------------------
+    def annee_verifiee(self, annee: int) -> bool:
+        contenu = (self.data.get("annees") or {}).get(annee)
+        return bool(contenu and contenu.get("verifie"))
+
+    def _exiger_annee(self, d: date) -> None:
+        if not self.annee_verifiee(d.year):
+            raise CalendrierNonVerifie(
+                f"Le calendrier officiel {d.year} de la Bourse n'est pas encore renseigné : "
+                "impossible de savoir si la Bourse est ouverte ce jour-là."
+            )
+
+    def horaires_verifies(self) -> bool:
+        return bool(self.horaires.get("verifie"))
+
+    # --- statut d'un jour ---------------------------------------------
+    def ferie(self, d: date) -> dict | None:
+        return self._feries.get(d)
+
+    def statut(self, d: date) -> str:
+        """'weekend', 'ferie', 'ferie_non_confirme' ou 'seance'."""
+        if d.weekday() >= 5:
+            return "weekend"
+        self._exiger_annee(d)
+        f = self.ferie(d)
+        if f is None:
+            return "seance"
+        return "ferie" if f.get("confirme", False) else "ferie_non_confirme"
+
+    def est_jour_de_seance(self, d: date) -> bool:
+        return self.statut(d) == "seance"
+
+    def date_incertaine(self, d: date) -> bool:
+        """Vrai si une fête religieuse non confirmée tombe à ±2 jours (elle peut bouger)."""
+        for delta in range(-2, 3):
+            f = self.ferie(d + timedelta(days=delta))
+            if f and not f.get("confirme", False):
+                return True
+        return False
+
+    def seance_suivante(self, d: date) -> date:
+        j = d + timedelta(days=1)
+        for _ in range(30):
+            if self.est_jour_de_seance(j):
+                return j
+            j += timedelta(days=1)
+        raise CalendrierNonVerifie("Aucune séance trouvée dans les 30 jours suivants.")
+
+    def ajouter_seances(self, d: date, n: int) -> date:
+        """Date située n séances après d (ex. règlement-livraison J+3)."""
+        j = d
+        for _ in range(n):
+            j = self.seance_suivante(j)
+        return j
+
+    def seances_entre(self, debut: date, fin: date) -> list[date]:
+        """Séances de debut à fin inclus."""
+        res, j = [], debut
+        while j <= fin:
+            if self.est_jour_de_seance(j):
+                res.append(j)
+            j += timedelta(days=1)
+        return res
+
+    def dernieres_seances(self, fin: date, n: int) -> list[date]:
+        """Les n dernières séances jusqu'à fin inclus (ordre chronologique)."""
+        res, j = [], fin
+        for _ in range(n * 3 + 30):
+            if len(res) == n:
+                break
+            if self.est_jour_de_seance(j):
+                res.append(j)
+            j -= timedelta(days=1)
+        return list(reversed(res))
+
+    def alerte_annee_suivante(self, aujourd_hui: date) -> str | None:
+        if aujourd_hui.month == 12 and not self.annee_verifiee(aujourd_hui.year + 1):
+            return (
+                f"Le calendrier {aujourd_hui.year + 1} de la Bourse n'est pas encore renseigné. "
+                f"Sans lui, aucun ticket ne sera possible à partir du 1er janvier {aujourd_hui.year + 1}."
+            )
+        return None

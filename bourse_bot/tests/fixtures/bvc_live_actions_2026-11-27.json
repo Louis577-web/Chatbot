@@ -1,0 +1,586 @@
+{
+ "live_market": {
+  "actions": [
+   {
+    "symbol": "ADH",
+    "ce": "ADH060706",
+    "emetteur": {
+     "fr": "DOUJA PROMOTION GROUPE ADDOHA",
+     "en": "DOUJA PROMOTION GROUPE ADDOHA",
+     "ar": "دجى الإنعاش مجموعة الضحى"
+    },
+    "secteur": {
+     "fr": "Participation et promotion immobilières",
+     "en": "Real estate participation and promotion",
+     "ar": "المشاركة والترويج العقاري"
+    },
+    "compartiment": {
+     "fr": "Principal A",
+     "en": "Principal A",
+     "ar": "الرئيسي أ"
+    },
+    "statut": {
+     "fr": "T",
+     "en": "T",
+     "ar": "T"
+    },
+    "ouverture": 37.41,
+    "plusHaut": 38,
+    "plusBas": 37,
+    "dernierCours": 38,
+    "reference": 37.8,
+    "variation": 0.5291005291,
+    "volume": 9180869.07,
+    "quantite": 242746,
+    "nbTransactions": 141,
+    "capitalisation": 15296947652,
+    "nombreTitres": 402551254,
+    "achat": {
+     "prix": 36.9,
+     "quantite": 250
+    },
+    "vente": {
+     "prix": 38.6,
+     "quantite": 70
+    }
+   },
+   {
+    "symbol": "ADI",
+    "ce": "ADI170708",
+    "emetteur": {
+     "fr": "ALLIANCES DEVELOPPEMENT IMMOBILIER",
+     "en": "ALLIANCES DEVELOPPEMENT IMMOBILIER",
+     "ar": "أليانس"
+    },
+    "secteur": {
+     "fr": "Participation et promotion immobilières",
+     "en": "Real estate participation and promotion",
+     "ar": "المشاركة والترويج العقاري"
+    },
+    "compartiment": {
+     "fr": "Principal A",
+     "en": "Principal A",
+     "ar": "الرئيسي أ"
+    },
+    "statut": {
+     "fr": "T",
+     "en": "T",
+     "ar": "T"
+    },
+    "ouverture": 340,
+    "plusHaut": 347,
+    "plusBas": 330,
+    "dernierCours": 330,
+    "reference": 340,
+    "variation": -2.9411764706,
+    "volume": 5143185.2,
+    "quantite": 15546,
+    "nbTransactions": 205,
+    "capitalisation": 7285934040,
+    "nombreTitres": 22078588,
+    "achat": {
+     "prix": 330,
+     "quantite": 750
+    },
+    "vente": {
+     "prix": 338,
+     "quantite": 4
+    }
+   },
+   {
+    "symbol": "BAL",
+    "ce": "BAL050746",
+    "emetteur": {
+     "fr": "BALIMA",
+     "en": "BALIMA",
+     "ar": "باليما"
+    },
+    "secteur": {
+     "fr": "Sociétés de placement immobilier",
+     "en": "Real estate investment companies",
+     "ar": "شركات الاستثمار العقاري"
+    },
+    "compartiment": {
+     "fr": "Principal B",
+     "en": "Principal B",
+     "ar": "الرئيسي ب"
+    },
+    "statut": {
+     "fr": "NT",
+     "en": "NT",
+     "ar": "NT"
+    },
+    "ouverture": null,
+    "plusHaut": null,
+    "plusBas": null,
+    "dernierCours": 198,
+    "reference": 198,
+    "variation": null,
+    "volume": null,
+    "quantite": null,
+    "nbTransactions": 0,
+    "capitalisation": 345312000,
+    "nombreTitres": 1744000,
+    "achat": {
+     "prix": 177,
+     "quantite": 10
+    },
+    "vente": {
+     "prix": 198,
+     "quantite": 15
+    }
+   },
+   {
+    "symbol": "BCP",
+    "ce": "BCP060704",
+    "emetteur": {
+     "fr": "BANQUE CENTRALE POPULAIRE",
+     "en": "BANQUE CENTRALE POPULAIRE",
+     "ar": "البنك الشعبي المركزي"
+    },
+    "secteur": {
+     "fr": "Banques",
+     "en": "Banks                                             ",
+     "ar": "الأبناك"
+    },
+    "compartiment": {
+     "fr": "Principal A",
+     "en": "Principal A",
+     "ar": "الرئيسي أ"
+    },
+    "statut": {
+     "fr": "T",
+     "en": "T",
+     "ar": "T"
+    },
+    "ouverture": 249.95,
+    "plusHaut": 249.95,
+    "plusBas": 248.5,
+    "dernierCours": 249,
+    "reference": 250,
+    "variation": -0.4,
+    "volume": 3671390.05,
+    "quantite": 14738,
+    "nbTransactions": 42,
+    "capitalisation": 50624805777,
+    "nombreTitres": 203312473,
+    "achat": {
+     "prix": 248,
+     "quantite": 20
+    },
+    "vente": {
+     "prix": 249,
+     "quantite": 90
+    }
+   },
+   {
+    "symbol": "BOA",
+    "ce": "BCE260675",
+    "emetteur": {
+     "fr": "BANK OF AFRICA",
+     "en": "BANK OF AFRICA",
+     "ar": "بنك أفريقيا"
+    },
+    "secteur": {
+     "fr": "Banques",
+     "en": "Banks                                             ",
+     "ar": "الأبناك"
+    },
+    "compartiment": {
+     "fr": "Principal A",
+     "en": "Principal A",
+     "ar": "الرئيسي أ"
+    },
+    "statut": {
+     "fr": "T",
+     "en": "T",
+     "ar": "T"
+    },
+    "ouverture": 188.15,
+    "plusHaut": 188.15,
+    "plusBas": 186.05,
+    "dernierCours": 187,
+    "reference": 186.2,
+    "variation": 0.4296455424,
+    "volume": 8279697.05,
+    "quantite": 44275,
+    "nbTransactions": 47,
+    "capitalisation": 42150681705,
+    "nombreTitres": 225404715,
+    "achat": {
+     "prix": 186,
+     "quantite": 798
+    },
+    "vente": {
+     "prix": 190,
+     "quantite": 7
+    }
+   },
+   {
+    "symbol": "CFG",
+    "ce": "CFG",
+    "emetteur": {
+     "fr": "CFG BANK",
+     "en": "CFG BANK",
+     "ar": "بنك CFG"
+    },
+    "secteur": {
+     "fr": "Banques",
+     "en": "Banks                                             ",
+     "ar": "الأبناك"
+    },
+    "compartiment": {
+     "fr": "Principal F",
+     "en": "Principal F",
+     "ar": "الرئيسي ف"
+    },
+    "statut": {
+     "fr": "T",
+     "en": "T",
+     "ar": "T"
+    },
+    "ouverture": 192,
+    "plusHaut": 193.95,
+    "plusBas": 190.5,
+    "dernierCours": 193,
+    "reference": 190.1,
+    "variation": 1.525512888,
+    "volume": 19431224,
+    "quantite": 101925,
+    "nbTransactions": 33,
+    "capitalisation": 6756536280,
+    "nombreTitres": 35007960,
+    "achat": {
+     "prix": 190.1,
+     "quantite": 2
+    },
+    "vente": {
+     "prix": 193.9,
+     "quantite": 4
+    }
+   },
+   {
+    "symbol": "CMG",
+    "ce": "CMG",
+    "emetteur": {
+     "fr": "CMGP GROUP",
+     "en": "CMGP GROUP",
+     "ar": "CMGP مجموعة"
+    },
+    "secteur": {
+     "fr": "Industrie Agricole",
+     "en": "Agricultural Industry",
+     "ar": "الصناعة الزراعية"
+    },
+    "compartiment": {
+     "fr": "Principal A",
+     "en": "Principal A",
+     "ar": "الرئيسي أ"
+    },
+    "statut": {
+     "fr": "T",
+     "en": "T",
+     "ar": "T"
+    },
+    "ouverture": 263,
+    "plusHaut": 263,
+    "plusBas": 257,
+    "dernierCours": 260,
+    "reference": 260,
+    "variation": 0,
+    "volume": 3252075.9,
+    "quantite": 12513,
+    "nbTransactions": 55,
+    "capitalisation": 4420234000,
+    "nombreTitres": 17000900,
+    "achat": {
+     "prix": 256,
+     "quantite": 4
+    },
+    "vente": {
+     "prix": 264.75,
+     "quantite": 25
+    }
+   },
+   {
+    "symbol": "CSR",
+    "ce": "CSR030685",
+    "emetteur": {
+     "fr": "COSUMAR",
+     "en": "COSUMAR",
+     "ar": "كوسومار"
+    },
+    "secteur": {
+     "fr": "Agroalimentaire et Production",
+     "en": "Food producers & Processors                       ",
+     "ar": "صناعة الأغدية الفلاحية"
+    },
+    "compartiment": {
+     "fr": "Principal A",
+     "en": "Principal A",
+     "ar": "الرئيسي أ"
+    },
+    "statut": {
+     "fr": "T",
+     "en": "T",
+     "ar": "T"
+    },
+    "ouverture": 177,
+    "plusHaut": 178,
+    "plusBas": 175,
+    "dernierCours": 175,
+    "reference": 176.5,
+    "variation": -0.8498583569,
+    "volume": 13824450.45,
+    "quantite": 78491,
+    "nbTransactions": 142,
+    "capitalisation": 16535250025,
+    "nombreTitres": 94487143,
+    "achat": {
+     "prix": 174,
+     "quantite": 240
+    },
+    "vente": {
+     "prix": 176.45,
+     "quantite": 18
+    }
+   },
+   {
+    "symbol": "DHO",
+    "ce": "DHO150508",
+    "emetteur": {
+     "fr": "DELTA HOLDING",
+     "en": "DELTA HOLDING",
+     "ar": "دلتا هولدينغ"
+    },
+    "secteur": {
+     "fr": "Sociétés de Portefeuilles / Holdings",
+     "en": "Holding Companies                                 ",
+     "ar": "شركات المساهمة"
+    },
+    "compartiment": {
+     "fr": "Principal A",
+     "en": "Principal A",
+     "ar": "الرئيسي أ"
+    },
+    "statut": {
+     "fr": "T",
+     "en": "T",
+     "ar": "T"
+    },
+    "ouverture": 46.1,
+    "plusHaut": 47,
+    "plusBas": 45.2,
+    "dernierCours": 45.35,
+    "reference": 46.8,
+    "variation": -3.0982905983,
+    "volume": 654489.72,
+    "quantite": 14360,
+    "nbTransactions": 138,
+    "capitalisation": 3972660000,
+    "nombreTitres": 87600000,
+    "achat": {
+     "prix": 45.16,
+     "quantite": 200
+    },
+    "vente": {
+     "prix": 47,
+     "quantite": 874
+    }
+   },
+   {
+    "symbol": "DIS",
+    "ce": "DIS010662",
+    "emetteur": {
+     "fr": "DIAC SALAF",
+     "en": "DIAC SALAF",
+     "ar": "دياك سلف"
+    },
+    "secteur": {
+     "fr": "Sociétés de financement et Autres Activités Financières",
+     "en": "Investment Companies & Other Finance              ",
+     "ar": "شركات التمويل و الخدمات المالية"
+    },
+    "compartiment": {
+     "fr": "Principal B",
+     "en": "Principal B",
+     "ar": "الرئيسي ب"
+    },
+    "statut": {
+     "fr": "S",
+     "en": "S",
+     "ar": "S"
+    },
+    "ouverture": null,
+    "plusHaut": null,
+    "plusBas": null,
+    "dernierCours": 26.25,
+    "reference": 26.25,
+    "variation": null,
+    "volume": null,
+    "quantite": null,
+    "nbTransactions": 0,
+    "capitalisation": 27651855,
+    "nombreTitres": 1053404,
+    "achat": {
+     "prix": null,
+     "quantite": null
+    },
+    "vente": {
+     "prix": null,
+     "quantite": null
+    }
+   },
+   {
+    "symbol": "IAM",
+    "ce": "IAM131204",
+    "emetteur": {
+     "fr": "ITISSALAT AL-MAGHRIB",
+     "en": "ITISSALAT AL-MAGHRIB",
+     "ar": "اتصالات المغرب"
+    },
+    "secteur": {
+     "fr": "Télécommunications",
+     "en": "Telecommunications",
+     "ar": "الإتصالات"
+    },
+    "compartiment": {
+     "fr": "Principal A",
+     "en": "Principal A",
+     "ar": "الرئيسي أ"
+    },
+    "statut": {
+     "fr": "T",
+     "en": "T",
+     "ar": "T"
+    },
+    "ouverture": 90,
+    "plusHaut": 90,
+    "plusBas": 89,
+    "dernierCours": 89,
+    "reference": 89.79,
+    "variation": -0.8798307161,
+    "volume": 29834583.14,
+    "quantite": 332706,
+    "nbTransactions": 144,
+    "capitalisation": 78239485260,
+    "nombreTitres": 879095340,
+    "achat": {
+     "prix": 88.9,
+     "quantite": 34
+    },
+    "vente": {
+     "prix": 90,
+     "quantite": 2633
+    }
+   },
+   {
+    "symbol": "MUT",
+    "ce": "MUT181218",
+    "emetteur": {
+     "fr": "MUTANDIS SCA",
+     "en": "MUTANDIS SCA",
+     "ar": "موتانديس"
+    },
+    "secteur": {
+     "fr": "Agroalimentaire et Production",
+     "en": "Food producers & Processors                       ",
+     "ar": "صناعة الأغدية الفلاحية"
+    },
+    "compartiment": {
+     "fr": "Principal B",
+     "en": "Principal B",
+     "ar": "الرئيسي ب"
+    },
+    "statut": {
+     "fr": "T",
+     "en": "T",
+     "ar": "T"
+    },
+    "ouverture": 226,
+    "plusHaut": 229,
+    "plusBas": 223,
+    "dernierCours": 223,
+    "reference": 225,
+    "variation": -0.8888888889,
+    "volume": 309438.45,
+    "quantite": 1381,
+    "nbTransactions": 44,
+    "capitalisation": 2062022351,
+    "nombreTitres": 9246737,
+    "achat": {
+     "prix": 222.15,
+     "quantite": 10
+    },
+    "vente": {
+     "prix": 229,
+     "quantite": 283
+    }
+   },
+   {
+    "symbol": "RDS",
+    "ce": "RDS250612",
+    "emetteur": {
+     "fr": "RESIDENCES DAR SAADA",
+     "en": "RESIDENCES DAR SAADA",
+     "ar": "إقامات دار السّعادة"
+    },
+    "secteur": {
+     "fr": "Participation et promotion immobilières",
+     "en": "Real estate participation and promotion",
+     "ar": "المشاركة والترويج العقاري"
+    },
+    "compartiment": {
+     "fr": "Principal B",
+     "en": "Principal B",
+     "ar": "الرئيسي ب"
+    },
+    "statut": {
+     "fr": "T",
+     "en": "T",
+     "ar": "T"
+    },
+    "ouverture": 165.2,
+    "plusHaut": 168.5,
+    "plusBas": 163.7,
+    "dernierCours": 166,
+    "reference": 167.85,
+    "variation": -1.1021745606,
+    "volume": 4583978.55,
+    "quantite": 27687,
+    "nbTransactions": 96,
+    "capitalisation": 4350669100,
+    "nombreTitres": 26208850,
+    "achat": {
+     "prix": 162.5,
+     "quantite": 300
+    },
+    "vente": {
+     "prix": 168,
+     "quantite": 100
+    }
+   }
+  ],
+  "session": {
+   "status": "closed",
+   "labels": {
+    "open": {
+     "fr": "Séance ouverte",
+     "en": "Session Open",
+     "ar": "الحصة مفتوحة"
+    },
+    "closed": {
+     "fr": "Séance clôturée",
+     "en": "Session Closed",
+     "ar": "الحصة مغلقة"
+    }
+   },
+   "timestamp": 1795780800,
+   "time": {
+    "h": 18,
+    "m": 39,
+    "s": 53
+   }
+  }
+ }
+}

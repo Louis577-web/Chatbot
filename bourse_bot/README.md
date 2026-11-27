@@ -9,4 +9,13 @@ Mode **PAPER** (portefeuille fictif) par défaut.
 - `docs/phase0_sources.md` : ce qui a été vérifié, avec les sources.
 - `.env.example` : la liste des secrets (sans valeurs). Le vrai `.env` n'est jamais sur git.
 
-État : **Phase 0 terminée — en attente de validation**.
+État : **Phase 1 terminée (Scout + portefeuille fictif) — en attente de validation**.
+
+## Lancer
+```bash
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+.venv/bin/python -m pytest -q          # tests
+.venv/bin/python -m app.cli init       # portefeuille fictif
+.venv/bin/python -m app.cli scout      # analyse du jour
+.venv/bin/python -m app.worker         # fonctionnement continu
+```
