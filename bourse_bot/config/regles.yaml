@@ -24,10 +24,21 @@ marche:
 
 # ---------------------------------------------------------------------
 #  Liste d'actions surveillées
-#  -> À REMPLIR par toi, à partir de la liste réelle (prix et volumes
-#     vérifiés) que je te présenterai. Vide = Scout ne surveille rien.
+#  Choisie le 27/11/2026 : « les 10 plus actives sans introduction récente »,
+#  parmi les actions ≤ 300 MAD (source : casablanca-bourse.com, live market,
+#  séance du 27/11/2026). Secteurs = classification officielle de la Bourse.
 # ---------------------------------------------------------------------
-actions_surveillees: []
+actions_surveillees:
+  - {ticker: IAM, nom: "Itissalat Al-Maghrib (Maroc Telecom)", secteur: "Télécommunications"}
+  - {ticker: CFG, nom: "CFG Bank", secteur: "Banques"}
+  - {ticker: CSR, nom: "Cosumar", secteur: "Agroalimentaire et Production"}
+  - {ticker: ADH, nom: "Douja Promotion Groupe Addoha", secteur: "Participation et promotion immobilières"}
+  - {ticker: BOA, nom: "Bank of Africa", secteur: "Banques"}
+  - {ticker: RDS, nom: "Résidences Dar Saada", secteur: "Participation et promotion immobilières"}
+  - {ticker: BCP, nom: "Banque Centrale Populaire", secteur: "Banques"}
+  - {ticker: CMG, nom: "CMGP Group", secteur: "Industrie Agricole"}
+  - {ticker: DHO, nom: "Delta Holding", secteur: "Sociétés de Portefeuilles / Holdings"}
+  - {ticker: MUT, nom: "Mutandis SCA", secteur: "Agroalimentaire et Production"}
 
 filtres:
   prix_max_par_action_mad: 300       # je n'achète pas au-dessus de 300 MAD l'action
