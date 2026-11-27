@@ -1,0 +1,35 @@
+# =====================================================================
+#  CALENDRIER DES SÉANCES — Bourse de Casablanca
+#  Fichier séparé, facile à mettre à jour chaque année.
+#  RÈGLE : tant qu'une année n'est pas « verifie: true », Shield refusera
+#  tout ticket pour une séance de cette année (pas de devinette).
+#  Le bot alertera si l'année suivante n'est pas renseignée au 1er décembre.
+# =====================================================================
+
+fuseau: Africa/Casablanca
+
+horaires_normaux:
+  verifie: false   # sources en désaccord, page officielle pas encore lue
+  # Candidats relevés (à confirmer sur casablanca-bourse.com) :
+  #  - AMMC (page pédagogique) : pré-ouverture 09h00, continu 10h00–15h30
+  #  - Le Matin / TradingHours  : pré-négociation 08h10, fixing 09h00/09h30, continu jusqu'à 15h20
+  pre_ouverture: null
+  ouverture: null
+  cloture: null
+
+horaires_ramadan:
+  verifie: false
+  # La Bourse publie un avis spécifique chaque année. À saisir dès publication.
+
+annees:
+  2026:
+    verifie: false
+    # Seuls ces jours apparaissent sur la page officielle (extrait) ;
+    # la liste complète (fêtes religieuses incluses) reste à confirmer.
+    jours_feries:
+      - {date: 2026-01-01, nom: "Nouvel An"}
+      - {date: 2026-01-11, nom: "Manifeste de l'Indépendance"}
+      - {date: 2026-01-14, nom: "Nouvel An amazigh"}
+  2027:
+    verifie: false
+    jours_feries: []   # NON RENSEIGNÉ — à remplir dès l'avis officiel

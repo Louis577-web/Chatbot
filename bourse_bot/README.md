@@ -1,0 +1,12 @@
+# Assistant d'investissement — Bourse de Casablanca
+
+Équipe d'agents (Scout, Lab, Shield, Ticket, Journal, Coordinateur) qui surveille
+tes actions, teste tes règles et prépare des tickets d'ordre que **tu** saisis toi-même.
+Mode **PAPER** (portefeuille fictif) par défaut.
+
+- `config/regles.yaml` : toutes tes règles, commentées en français.
+- `config/calendrier_bvc.yaml` : séances et jours fériés.
+- `docs/phase0_sources.md` : ce qui a été vérifié, avec les sources.
+- `.env.example` : la liste des secrets (sans valeurs). Le vrai `.env` n'est jamais sur git.
+
+État : **Phase 0 (démarrage)**.

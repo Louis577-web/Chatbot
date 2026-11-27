@@ -1,0 +1,109 @@
+# =====================================================================
+#  MES RÈGLES D'INVESTISSEMENT — Bourse de Casablanca (BVC)
+#  Toutes les décisions du bot (Scout, Shield, Ticket) lisent CE fichier.
+#  Toute modification passera (à partir de la Phase 2) par un aperçu
+#  « avant / après » dans le dashboard, avec confirmation, et sera journalisée.
+#
+#  Statut : BROUILLON issu de l'entretien du 27/11/2026.
+# =====================================================================
+
+mode:
+  # PAPER = portefeuille fictif. Le mode RÉEL exige MODE_REEL=true (variable
+  # d'environnement) ET la phrase « go live » tapée dans le dashboard.
+  actuel: PAPER
+
+capital:
+  depart_mad: 2000          # capital de départ du portefeuille fictif
+  devise: MAD
+
+marche:
+  bourse: BVC               # seule bourse autorisée
+  instruments_autorises: [action]   # pas de dérivés, obligations, OPCVM, droits
+  vente_a_decouvert: interdite
+  effet_de_levier: interdit
+
+# ---------------------------------------------------------------------
+#  Liste d'actions surveillées
+#  -> À REMPLIR par toi, à partir de la liste réelle (prix et volumes
+#     vérifiés) que je te présenterai. Vide = Scout ne surveille rien.
+# ---------------------------------------------------------------------
+actions_surveillees: []
+
+filtres:
+  prix_max_par_action_mad: 300       # je n'achète pas au-dessus de 300 MAD l'action
+  volume_moyen_jours: 20             # période pour calculer le volume moyen
+  part_max_du_volume_moyen_pct: 5    # un achat ≤ 5 % du volume moyen quotidien
+  alerte_si_aucun_echange_seances: 3 # alerte si la valeur ne s'échange pas pendant 3 séances
+
+# ---------------------------------------------------------------------
+#  Règle d'entrée (style A : suivre la tendance)
+#  Achat quand le cours de clôture passe AU-DESSUS de sa moyenne mobile.
+#  Lab testera les deux valeurs ci-dessous (fixées à l'avance).
+# ---------------------------------------------------------------------
+entree:
+  type: croisement_moyenne_mobile
+  moyennes_a_tester_jours: [20, 50]
+
+# ---------------------------------------------------------------------
+#  Règles de sortie : 3 jeux fixés le 27/11/2026, à tester par Lab.
+#  6 combinaisons au total (3 jeux × 2 moyennes). On n'en ajoute pas.
+# ---------------------------------------------------------------------
+sorties_a_tester:
+  jeu_1_le_mien:
+    objectif_gain_pct: 10
+    stop_pct: -7
+    duree_max_semaines: 5
+  jeu_2_gain_double:
+    objectif_gain_pct: 12
+    stop_pct: -6
+    duree_max_semaines: 5
+  jeu_3_laisser_courir:
+    objectif_gain_pct: null            # pas d'objectif fixe
+    sortie_si_cours_sous_moyenne: true
+    stop_pct: -7
+    duree_max_semaines: 8
+
+# ---------------------------------------------------------------------
+#  Risque et limites (Shield a toujours le dernier mot)
+# ---------------------------------------------------------------------
+risque:
+  risque_par_trade_pct: 1.0          # perte max si stop touché = 1 % du capital
+  stop_obligatoire: true
+
+limites_shield:
+  perte_max_jour_pct: -3             # suspension des nouveaux tickets
+  perte_max_semaine_pct: -5
+  pertes_consecutives_max: 3
+  exposition_max_par_valeur_pct: 20
+  exposition_max_par_secteur_pct: 40
+  redemarrage: accord_explicite_requis
+
+donnees:
+  age_max_cours_minutes_en_seance: 30   # au-delà : donnée périmée -> signaux bloqués
+  ecart_max_entre_sources_pct: 1.0      # au-delà : sources en désaccord -> bloqué
+
+# ---------------------------------------------------------------------
+#  Frais — ESTIMATIONS à remplacer par la grille écrite de BMCE Capital Bourse
+#  (voir docs/phase0_sources.md). verifie: false => Lab affiche « ESTIMATION ».
+# ---------------------------------------------------------------------
+frais:
+  verifie: false
+  courtage_pct_ht: 0.60              # plafond cité ; tarif réel BMCE inconnu
+  courtage_minimum_mad_ht: null      # INCONNU — point crucial pour un petit capital
+  commission_bourse_pct_ht: 0.10
+  reglement_livraison_pct_ht: 0.20   # maximum cité
+  tva_pct: 10
+  droits_de_garde_pct_an: 0.20       # estimation
+  droits_de_garde_minimum_mad_an: null
+
+fiscalite:
+  plus_values_actions_cotees_pct: 15   # source officielle AMMC (art. 73-II-C CGI)
+  dividendes_pct: null                 # SOURCES EN DÉSACCORD (15 % AMMC / 11,25 % en 2026 selon LF) — à confirmer
+  verifie: partiel
+
+reglement_livraison:
+  delai_jours_ouvres: 3                # J+3 (Maroclear) — cash d'une vente réutilisable après
+
+horaires:
+  fichier_calendrier: config/calendrier_bvc.yaml
+  fuseau: Africa/Casablanca
