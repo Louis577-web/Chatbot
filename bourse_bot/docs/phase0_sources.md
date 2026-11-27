@@ -12,9 +12,12 @@ Légende : ✅ confirmé par une source officielle · ⚠️ sources secondaires
 | Seuils de variation | ±10 % (continu), ±6 % (fixing) ; ±20 % les 5 premières séances d'une introduction | ⚠️ presse de juin 2026 citant l'AMMC | [Médias24](https://medias24.com/2026/06/25/introductions-en-bourse-lammc-porte-a-20-le-seuil-de-variation-durant-les-cinq-premieres-seances-1708183/) |
 | Réservation de cours | Cotation interrompue si le cours dépasserait le seuil ; ordres non exécutés si pas d'équilibre | ✅ | [AMMC – Modalités d'une séance](https://www.ammc.ma/fr/espace-epargnants/modalites-pratiques-dune-seance-boursiere) |
 | Continu vs fixing | Continu = valeurs liquides ; fixing = liquidité faible/moyenne ; groupes revus chaque semestre | ✅ | AMMC (même page) |
-| Horaires de séance | Désaccord : 10h00–15h30 (AMMC, avec astérisque « peut changer ») vs continu jusqu'à 15h20 (presse récente) | ⚠️ | AMMC ; [casablanca-bourse.com](https://www.casablanca-bourse.com/fr/les-horaires-de-cotation) non lisible |
-| Jours fériés 2026 | Extrait officiel : 1er, 11 et 14 janvier ; liste complète non lue | ⚠️ | [casablanca-bourse.com – market holidays](https://www.casablanca-bourse.com/en/market-holidays) |
-| Jours fériés 2027 | Non publiés | ❌ | — |
+| Horaires de séance | Pré-négociation 08h10–09h00, fixing d'ouverture 09h00–09h30, continu 09h30–15h20, fixing de clôture 15h20–15h30 (la page AMMC « 10h00–15h30 » est ancienne) | ✅ | [Bourse de Casablanca – Jours fériés / horaires](https://www.casablanca-bourse.com/market-data/jours-feries) |
+| Jours fériés 2026 | 18 jours, dont 8 fêtes religieuses « estimatives » (±1–2 jours) | ✅ | même page |
+| Jours fériés 2027 | Non publiés au 27/11/2026 | ❌ | — |
+| Heure légale | La base officielle des fuseaux (tzdata 2026e) donne UTC+0 pour Casablanca au 27/11/2026 ; l'horloge du site de la Bourse concorde | ✅ | tzdata + en-tête du site |
+| Conditions d'utilisation du site | Reproduction autorisée « aux fins exclusives d'information pour un usage personnel et privé » ; usage commercial et redistribution interdits | ✅ | [Mentions légales](https://www.casablanca-bourse.com/apropos/mentions-legales) |
+| Cours en direct | « Les cours sont en différé de 15 minutes », indices en temps réel | ✅ | [Live market – Actions](https://www.casablanca-bourse.com/live-market/actions) |
 
 ## 2. Frais (pour un particulier) — tout est ESTIMATION
 
@@ -41,7 +44,7 @@ Sources : [La Vie éco](https://www.lavieeco.com/argent/bourse-attention-aux-com
 
 | Source | Délai | Fiabilité | Utilisable ? |
 |---|---|---|---|
-| casablanca-bourse.com (officiel) | Différé (à mesurer) | Haute (officielle) | Conditions d'utilisation à lire ; certificat HTTPS incomplet côté site (bloque l'accès automatique sécurisé) |
+| casablanca-bourse.com (officiel) — **source choisie (option gratuite)** | Cours différés de 15 min ; indices en temps réel | Haute (officielle) | Oui, usage personnel et privé, à faible fréquence, sans redistribution. Le site envoie un certificat HTTPS incomplet : le maillon public manquant (Sectigo DV R36, empreinte SHA-256 8C:54:C3:34:…:EF:22:E0, récupéré sur crt.sh) est rangé dans `certs/` ; la vérification HTTPS reste complète |
 | TradingView | Selon l'échange (souvent différé pour la BVC, à vérifier) | Bonne | Webhooks dès l'abonnement **Essential ≈ 14,95 $/mois — ESTIMATION** (2FA exigée) |
 | Bibliothèques communautaires (Casabourse, casased…) | — | Non garantie, ruptures fréquentes | À tester seulement en complément, jamais seule |
 | oanor (API payante) | — | Inconnue | Tarif inconnu |

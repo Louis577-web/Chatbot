@@ -1,35 +1,51 @@
 # =====================================================================
 #  CALENDRIER DES SÉANCES — Bourse de Casablanca
-#  Fichier séparé, facile à mettre à jour chaque année.
-#  RÈGLE : tant qu'une année n'est pas « verifie: true », Shield refusera
-#  tout ticket pour une séance de cette année (pas de devinette).
-#  Le bot alertera si l'année suivante n'est pas renseignée au 1er décembre.
+#  Source : https://www.casablanca-bourse.com/market-data/jours-feries
+#  Relevé le 27/11/2026.
+#  RÈGLES :
+#   - Shield refuse tout ticket pour une année dont « verifie » est false.
+#   - Une fête religieuse « confirme: false » est traitée comme FERMÉE
+#     (prudence) jusqu'à confirmation officielle ; la veille et le lendemain
+#     sont signalés comme « date incertaine ».
+#   - Le bot alertera à partir du 1er décembre si l'année suivante est vide.
 # =====================================================================
 
-fuseau: Africa/Casablanca
+fuseau: Africa/Casablanca   # heures stockées en UTC, affichées à l'heure de Casablanca
 
 horaires_normaux:
-  verifie: false   # sources en désaccord, page officielle pas encore lue
-  # Candidats relevés (à confirmer sur casablanca-bourse.com) :
-  #  - AMMC (page pédagogique) : pré-ouverture 09h00, continu 10h00–15h30
-  #  - Le Matin / TradingHours  : pré-négociation 08h10, fixing 09h00/09h30, continu jusqu'à 15h20
-  pre_ouverture: null
-  ouverture: null
-  cloture: null
+  verifie: true
+  source: "casablanca-bourse.com/market-data/jours-feries (bloc Horaires de cotation), 27/11/2026"
+  pre_negociation: "08:10-09:00"
+  fixing_ouverture: "09:00-09:30"
+  continu: "09:30-15:20"
+  fixing_cloture: "15:20-15:30"
 
 horaires_ramadan:
   verifie: false
-  # La Bourse publie un avis spécifique chaque année. À saisir dès publication.
+  # La Bourse publie un avis chaque année avant le Ramadan. À saisir dès publication.
 
 annees:
   2026:
-    verifie: false
-    # Seuls ces jours apparaissent sur la page officielle (extrait) ;
-    # la liste complète (fêtes religieuses incluses) reste à confirmer.
+    verifie: true
     jours_feries:
-      - {date: 2026-01-01, nom: "Nouvel An"}
-      - {date: 2026-01-11, nom: "Manifeste de l'Indépendance"}
-      - {date: 2026-01-14, nom: "Nouvel An amazigh"}
+      - {date: 2026-01-01, nom: "Nouvel An", nature: fixe, confirme: true}
+      - {date: 2026-01-11, nom: "Manifeste de l'Indépendance", nature: fixe, confirme: true}
+      - {date: 2026-01-14, nom: "Nouvel an Amazigh", nature: fixe, confirme: true}
+      - {date: 2026-03-20, nom: "Aïd Al Fitr (J1)", nature: lunaire, confirme: false}
+      - {date: 2026-03-21, nom: "Aïd Al Fitr (J2)", nature: lunaire, confirme: false}
+      - {date: 2026-05-01, nom: "Fête du Travail", nature: fixe, confirme: true}
+      - {date: 2026-05-27, nom: "Aïd Al Adha (J1)", nature: lunaire, confirme: false}
+      - {date: 2026-05-28, nom: "Aïd Al Adha (J2)", nature: lunaire, confirme: false}
+      - {date: 2026-06-17, nom: "Nouvel An Hégire 1448", nature: lunaire, confirme: false}
+      - {date: 2026-07-30, nom: "Fête du Trône", nature: fixe, confirme: true}
+      - {date: 2026-08-14, nom: "Oued Ed-Dahab", nature: fixe, confirme: true}
+      - {date: 2026-08-20, nom: "Révolution du Roi et du Peuple", nature: fixe, confirme: true}
+      - {date: 2026-08-21, nom: "Fête de la Jeunesse", nature: fixe, confirme: true}
+      - {date: 2026-08-26, nom: "Aïd Al Mawlid", nature: lunaire, confirme: false}
+      - {date: 2026-08-27, nom: "Aïd Al Mawlid", nature: lunaire, confirme: false}
+      - {date: 2026-10-31, nom: "Fête de l'Unité", nature: fixe, confirme: true}
+      - {date: 2026-11-06, nom: "Marche Verte", nature: fixe, confirme: true}
+      - {date: 2026-11-18, nom: "Fête de l'Indépendance", nature: fixe, confirme: true}
   2027:
     verifie: false
-    jours_feries: []   # NON RENSEIGNÉ — à remplir dès l'avis officiel
+    jours_feries: []   # NON PUBLIÉ par la Bourse au 27/11/2026 — à remplir dès l'avis officiel
