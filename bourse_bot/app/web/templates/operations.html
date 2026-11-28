@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block titre %}Historique des opérations — Assistant BVC{% endblock %}
+{% block contenu %}
+<section class="carte">
+  <h1>Historique des opérations</h1>
+  <p>Liste complète et permanente, de la plus récente à la plus ancienne. Aucune ligne n'est jamais modifiée ni supprimée : une correction s'ajoute comme une nouvelle ligne.</p>
+  <form method="get" class="filtres">
+    <label>Du <input type="date" name="du" value="{{ filtres.du }}"></label>
+    <label>Au <input type="date" name="au" value="{{ filtres.au }}"></label>
+    <label>Valeur <select name="ticker"><option value="">Toutes</option>
+      {% for t in tickers %}<option {{ 'selected' if filtres.ticker == t }}>{{ t }}</option>{% endfor %}</select></label>
+    <label>Type <select name="type"><option value="">Tous</option>
+      {% for t in types %}<option {{ 'selected' if filtres.type == t }}>{{ t }}</option>{% endfor %}</select></label>
+    <label>Recherche <input name="q" value="{{ filtres.q }}"></label>
+    <button>Filtrer</button>
+  </form>
+  {% set qs = 'du=' ~ filtres.du ~ '&au=' ~ filtres.au ~ '&ticker=' ~ filtres.ticker ~ '&type=' ~ filtres.type ~ '&q=' ~ filtres.q %}
+  <p><a href="/operations.csv?{{ qs }}">Exporter en CSV</a> · <a href="/operations.xlsx?{{ qs }}">Exporter en Excel</a></p>
+  <div class="defile"><table>
+    <tr><th>Date et heure</th><th>Valeur</th><th>Type</th><th>Qté</th><th>Prix</th><th>Frais</th><th>Impôts</th>
+      <th>Montant</th><th>Solde après</th><th>Gain/perte réalisé</th><th>Raison</th><th>Journal</th><th>Source</th></tr>
+    {% for o in ops %}
+    <tr><td>{{ o.horodatage_utc|heure }}</td><td>{{ (noms.get(o.ticker, '') ~ ' (' ~ o.ticker ~ ')') if o.ticker else '—' }}</td>
+      <td>{{ o.type }}</td><td>{{ o.quantite or '—' }}</td><td>{{ o.prix|mad if o.prix else '—' }}</td>
+      <td>{{ o.frais|mad }}</td><td>{{ o.impots|mad }}</td><td>{{ o.montant|mad(True) }}</td><td>{{ o.solde_apres|mad }}</td>
+      <td>{{ o.pnl_realise|mad(True) if o.pnl_realise is not none else '—' }}</td><td>{{ o.raison }}</td>
+      <td>{% if o.ref_journal %}<a href="/journal#{{ o.ref_journal }}">#{{ o.ref_journal }}</a>{% else %}—{% endif %}</td>
+      <td>{{ o.source }}</td></tr>
+    {% else %}<tr><td colspan="13">Aucune opération.</td></tr>{% endfor %}
+    <tr class="total"><td colspan="5">TOTAL ({{ ops|length }} lignes)</td><td>{{ totaux.frais|mad }}</td><td>{{ totaux.impots|mad }}</td>
+      <td>{{ totaux.montant|mad(True) }}</td><td></td><td>{{ totaux.pnl_realise|mad(True) }}</td><td colspan="3"></td></tr>
+  </table></div>
+</section>
+{% endblock %}

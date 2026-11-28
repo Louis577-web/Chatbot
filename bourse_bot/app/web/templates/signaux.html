@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block titre %}Signaux — Assistant BVC{% endblock %}
+{% block contenu %}
+<section class="carte">
+  <h1>Signaux de Scout</h1>
+  <p>Un signal veut dire « ta règle s'est déclenchée », pas « achète ». Les tickets arriveront en Phase 3, après le contrôle de Shield et ton accord.</p>
+  <div class="defile"><table>
+    <tr><th>Séance</th><th>Valeur</th><th>Règle</th><th>Cours</th><th>Moyenne</th><th>Statut</th><th>Séance visée</th><th>Explication</th><th>Créé le</th><th>Source</th></tr>
+    {% for s in lignes %}
+    <tr class="{{ 'bloque' if s.statut == 'bloque' }}"><td>{{ s.seance.strftime('%d/%m/%Y') }}</td>
+      <td>{{ noms.get(s.ticker, '') }} ({{ s.ticker }})</td><td>{{ s.regle }}</td><td>{{ s.cours|mad }}</td>
+      <td>{{ s.moyenne|mad }}</td><td>{{ 'ACTIF' if s.statut == 'actif' else 'BLOQUÉ' }}</td>
+      <td>{{ s.seance_visee.strftime('%d/%m/%Y') if s.seance_visee else 'inconnue' }}</td><td>{{ s.raison }}</td>
+      <td>{{ s.cree_le_utc|heure }}</td><td>{{ s.source }}</td></tr>
+    {% else %}<tr><td colspan="10">Aucun signal.</td></tr>{% endfor %}
+  </table></div>
+</section>
+{% endblock %}

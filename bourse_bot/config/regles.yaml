@@ -89,6 +89,9 @@ limites_shield:
   exposition_max_par_secteur_pct: 40
   redemarrage: accord_explicite_requis
 
+surveillance:
+  alerte_silence_agent_minutes: 10      # agent sans battement depuis plus longtemps => ROUGE
+
 donnees:
   age_max_cours_minutes_en_seance: 30   # au-delà : donnée périmée -> signaux bloqués
   ecart_max_entre_sources_pct: 1.0      # au-delà : sources en désaccord -> bloqué

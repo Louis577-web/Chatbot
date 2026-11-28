@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block titre %}Assistant BVC{% endblock %}</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="bandeau mode-{{ mode|lower }}">
+  <div class="mode">MODE {{ "RÉEL" if mode == "REEL" else "PAPER" }}</div>
+  <div class="sous-mode">{% if mode == "PAPER" %}Portefeuille fictif — aucun ordre réel. Tickets marqués « {{ mention_paper }} ».{% else %}Suivi de ton vrai compte titres.{% endif %}</div>
+</header>
+<nav>
+  <a href="/" class="{{ 'actif' if page == 'vue_ensemble' }}">Vue d'ensemble</a>
+  <a href="/signaux" class="{{ 'actif' if page == 'signaux' }}">Signaux</a>
+  <a href="/operations" class="{{ 'actif' if page == 'operations' }}">Historique</a>
+  <a href="/journal" class="{{ 'actif' if page == 'journal' }}">Journal</a>
+  <span class="bientot" title="Arrive en Phase 3">Approbations</span>
+  <span class="bientot" title="Arrive en Phase 3">Positions</span>
+  <span class="bientot" title="Arrive en Phase 3">Shield</span>
+  <span class="bientot" title="Arrive en Phase 3">Backtests</span>
+  <span class="bientot" title="Arrive en Phase 3">Réglages</span>
+  <form method="post" action="/deconnexion" class="deco"><button>Déconnexion</button></form>
+</nav>
+<main>
+{% block contenu %}{% endblock %}
+</main>
+<footer>Heure de Casablanca : {{ maintenant|heure }} · Toutes les données viennent de la base, avec leur source et leur heure.</footer>
+</body>
+</html>

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Connexion — Assistant BVC</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="page-connexion">
+<main class="carte connexion">
+  <h1>Assistant BVC</h1>
+  <p>Accès privé. Connecte-toi pour continuer.</p>
+  {% if erreur %}<p class="erreur" role="alert">{{ erreur }}</p>{% endif %}
+  <form method="post" action="/connexion">
+    <label>Identifiant <input name="utilisateur" autocomplete="username" required></label>
+    <label>Mot de passe <input name="mot_de_passe" type="password" autocomplete="current-password" required></label>
+    <button type="submit">Se connecter</button>
+  </form>
+</main>
+</body>
+</html>

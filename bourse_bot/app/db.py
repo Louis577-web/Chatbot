@@ -99,6 +99,7 @@ operations = Table(
     Column("raison", Text, nullable=False),
     Column("source", String(120), nullable=False),
     Column("corrige_operation_id", Integer),
+    Column("ref_journal", Integer),                      # lien vers la décision dans le journal
 )
 
 TABLES_AJOUT_SEUL = ("journal", "operations")
@@ -119,8 +120,24 @@ def creer_moteur(url: str | None = None) -> Engine:
         def _pragmas(conn, _):
             conn.execute("PRAGMA foreign_keys=ON")
     metadata.create_all(moteur)
+    _migrer(moteur)
     _proteger_ajout_seul(moteur)
     return moteur
+
+
+def _migrer(moteur: Engine) -> None:
+    """Ajoute les colonnes apparues après la création d'une base existante (jamais de suppression)."""
+    from sqlalchemy import inspect
+    insp = inspect(moteur)
+    for table in metadata.sorted_tables:
+        if not insp.has_table(table.name):
+            continue
+        existantes = {c["name"] for c in insp.get_columns(table.name)}
+        for col in table.columns:
+            if col.name not in existantes:
+                with moteur.begin() as c:
+                    c.execute(text(f"ALTER TABLE {table.name} ADD COLUMN {col.name} "
+                                   f"{col.type.compile(moteur.dialect)}"))
 
 
 def _proteger_ajout_seul(moteur: Engine) -> None:

@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block titre %}Journal — Assistant BVC{% endblock %}
+{% block contenu %}
+<section class="carte">
+  <h1>Journal</h1>
+  <p>Tout ce que les agents ont fait ou bloqué, avec la raison. Les 300 dernières lignes.</p>
+  <form method="get" class="filtres">
+    <label>Agent <select name="agent"><option value="">Tous</option>
+      {% for a in agents %}<option {{ 'selected' if filtres.agent == a }}>{{ a }}</option>{% endfor %}</select></label>
+    <label>Type <select name="type"><option value="">Tous</option>
+      {% for t in types %}<option {{ 'selected' if filtres.type == t }}>{{ t }}</option>{% endfor %}</select></label>
+    <label>Recherche <input name="q" value="{{ filtres.q }}"></label>
+    <button>Filtrer</button>
+  </form>
+  <ul class="journal">
+  {% for l in lignes %}
+    <li id="{{ l.id }}" class="j-{{ l.type }}"><span class="meta">#{{ l.id }} · {{ l.horodatage_utc|heure }} · {{ l.agent }} · {{ l.type }}{% if l.ticker %} · {{ l.ticker }}{% endif %}</span>
+      <div>{{ l.message }}</div></li>
+  {% else %}<li>Journal vide.</li>{% endfor %}
+  </ul>
+  <h2>Revues hebdomadaires</h2>
+  <p>Aucune revue pour l'instant : l'agent Journal les rédigera à partir de la Phase 3.</p>
+</section>
+{% endblock %}

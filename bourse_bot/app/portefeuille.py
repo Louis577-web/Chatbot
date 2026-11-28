@@ -109,7 +109,8 @@ class Portefeuille:
                              raison=raison, source=source)
 
     def acheter(self, ticker: str, quantite: int, prix: float, frais: float, quand: datetime,
-                raison: str, source: str, instrument: str = "action", bourse: str = "BVC") -> int:
+                raison: str, source: str, instrument: str = "action", bourse: str = "BVC",
+                ref_journal: int | None = None) -> int:
         if instrument != "action" or bourse != "BVC":
             raise OperationRefusee("Seules les actions de la Bourse de Casablanca sont autorisées.")
         self._verifier_qte_prix(quantite, prix, frais)
@@ -120,10 +121,11 @@ class Portefeuille:
                 f"Achat refusé : coût {cout:.2f} MAD > cash disponible {dispo:.2f} MAD "
                 "(pas de crédit ; le cash des ventes non réglées n'est pas utilisable).")
         return self._ajouter(quand, type="ACHAT", ticker=ticker, quantite=quantite, prix=prix,
-                             frais=round(frais, 2), impots=0, montant=-cout, raison=raison, source=source)
+                             frais=round(frais, 2), impots=0, montant=-cout, raison=raison, source=source,
+                             ref_journal=ref_journal)
 
     def vendre(self, ticker: str, quantite: int, prix: float, frais: float, impots: float,
-               quand: datetime, raison: str, source: str) -> int:
+               quand: datetime, raison: str, source: str, ref_journal: int | None = None) -> int:
         self._verifier_qte_prix(quantite, prix, frais)
         if impots < 0:
             raise OperationRefusee("Impôt négatif impossible.")
@@ -141,7 +143,7 @@ class Portefeuille:
         net = round(quantite * prix - frais - impots, 2)
         return self._ajouter(quand, type="VENTE", ticker=ticker, quantite=quantite, prix=prix,
                              frais=round(frais, 2), impots=round(impots, 2), montant=net,
-                             date_reglement=reglement, raison=raison, source=source)
+                             date_reglement=reglement, raison=raison, source=source, ref_journal=ref_journal)
 
     @staticmethod
     def _verifier_qte_prix(quantite, prix, frais):

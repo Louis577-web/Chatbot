@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block titre %}Vue d'ensemble — Assistant BVC{% endblock %}
+{% block contenu %}
+<section class="carte solde">
+  <div class="etiquette">SOLDE TOTAL</div>
+  {% if solde is none %}
+    <div class="grand rouge">Incalculable</div>
+    <p class="rouge">Un cours manque pour au moins une action détenue : le bot n'affiche pas un solde faux.</p>
+  {% else %}
+    <div class="grand">{{ solde|mad }}</div>
+  {% endif %}
+  <div class="detail">
+    <span>Cash : <b>{{ cash|mad }}</b> (dont utilisable aujourd'hui : {{ disponible|mad }})</span>
+    <span>Actions : <b>{{ valeur_actions|mad }}</b></span>
+  </div>
+  <div class="detail">
+    <span>Variation depuis le début{% if debut %} ({{ debut.strftime('%d/%m/%Y') }}){% endif %} :
+      <b class="{{ 'vert' if (variation or 0) > 0 else ('rouge' if (variation or 0) < 0 else '') }}">{{ variation|mad(True) }} · {{ variation_pct|pct }}</b></span>
+    <span>Apports : {{ apports|mad }}</span>
+  </div>
+  <div class="source">
+    {% if maj %}Cours mis à jour le {{ maj.recupere_le_utc|heure }} (séance du {{ maj.seance.strftime('%d/%m/%Y') }}) — {{ maj.source }}, différés de 15 min.
+    {% else %}Aucun cours enregistré pour l'instant.{% endif %}
+  </div>
+  <div class="rapprochement neutre">
+    Rapprochement avec les relevés : <b>sans objet en mode PAPER</b> (aucun relevé de société de bourse importé).
+  </div>
+</section>
+
+<section class="grille">
+  <div class="carte">
+    <h2>Performance</h2>
+    <table class="compact">
+      <tr><th></th><th>Brut</th><th>Net (frais et impôts déduits)</th></tr>
+      <tr><td>Jour</td><td>{{ pnl.jour_brut|mad(True) }}</td><td>{{ pnl.jour_net|mad(True) }}</td></tr>
+      <tr><td>Semaine</td><td>{{ pnl.semaine_brut|mad(True) }}</td><td>{{ pnl.semaine_net|mad(True) }}</td></tr>
+      <tr><td>Total</td><td>{{ pnl.total_brut|mad(True) }}</td><td>{{ pnl.total_net|mad(True) }}</td></tr>
+    </table>
+    <p>Drawdown max : <b>{{ dd.max_pct|pct(False) }}</b> · actuel : {{ dd.actuel_pct|pct(False) }}</p>
+    <p>Comparaison MASI :
+      {% if masi and masi.disponible %}
+        MASI {{ masi.variation_pct|pct }} du {{ masi.depuis.strftime('%d/%m/%Y') }} au {{ masi.jusqu_au.strftime('%d/%m/%Y') }}
+        contre {{ variation_pct|pct }} pour le portefeuille.
+      {% else %}
+        pas encore assez de données (le MASI est enregistré chaque soir depuis le
+        {{ masi.depuis.strftime('%d/%m/%Y') if masi and masi.depuis else '—' }}).
+      {% endif %}</p>
+  </div>
+  <div class="carte">
+    <h2>Valeur du portefeuille</h2>
+    {% if courbe_svg %}{{ courbe_svg }}<p class="legende">Trait pointillé : argent apporté.</p>
+    {% else %}<p>{{ nb_points }} point(s) pour l'instant : la courbe se remplira chaque soir de séance.</p>{% endif %}
+  </div>
+</section>
+
+<section class="carte">
+  <h2>État des agents</h2>
+  <ul class="agents">
+  {% for a in agents %}
+    <li><span class="pastille {{ a.etat }}" aria-label="{{ a.etat }}"></span>
+      <b>{{ a.agent }}</b> — dernier battement : {{ a.dernier_utc|heure }}<br><small>{{ a.message }}</small></li>
+  {% endfor %}
+  </ul>
+</section>
+
+<section class="carte">
+  <h2>Actions détenues</h2>
+  {% if positions %}
+  <div class="defile"><table>
+    <tr><th>Valeur</th><th>Quantité</th><th>Dernier cours</th><th>Séance</th></tr>
+    {% for p in positions %}<tr><td>{{ noms.get(p.ticker, '') }} ({{ p.ticker }})</td><td>{{ p.quantite }}</td>
+      <td>{{ p.cours.cloture|mad if p.cours else '—' }}</td><td>{{ p.cours.seance.strftime('%d/%m/%Y') if p.cours else 'cours manquant' }}</td></tr>{% endfor %}
+  </table></div>
+  {% else %}<p>Aucune action détenue.</p>{% endif %}
+</section>
+{% endblock %}
