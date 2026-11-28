@@ -22,7 +22,7 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from ..calendrier import Calendrier
 from ..config import charger_calendrier, charger_regles
-from ..db import creer_moteur, journal, journaliser, signaux
+from ..db import backtests, creer_moteur, journal, journaliser, signaux
 from ..mode import MENTION_PAPER, mode_courant
 from ..portefeuille import Portefeuille
 from ..temps import maintenant_utc, vers_casa
@@ -269,6 +269,25 @@ def create_app(moteur: Engine | None = None, cal: Calendrier | None = None,
         with moteur.connect() as c:
             lignes = [dict(x) for x in c.execute(select(signaux).order_by(signaux.c.id.desc()).limit(200)).mappings()]
         return page(request, "signaux.html", lignes=lignes)
+
+    # --- backtests ---------------------------------------------------------------
+    @app.get("/backtests", response_class=HTMLResponse)
+    def page_backtests(request: Request):
+        if (r := exiger(request)):
+            return r
+        import json
+        with moteur.connect() as c:
+            dernier = c.execute(select(backtests.c.lot).order_by(backtests.c.id.desc()).limit(1)).scalar()
+            lignes = [dict(x) for x in c.execute(select(backtests).where(backtests.c.lot == dernier)
+                                                  .order_by(backtests.c.id)).mappings()] if dernier else []
+        combis: dict[str, dict] = {}
+        for l in lignes:
+            l["m"] = json.loads(l["metriques"])
+            c_ = combis.setdefault(l["combinaison"], {"nom": l["combinaison"], "alertes": json.loads(l["alertes"] or "[]")})
+            c_[l["periode"]] = l
+        return page(request, "backtests.html", combis=list(combis.values()),
+                    hypotheses=json.loads(lignes[0]["hypotheses"]) if lignes else [],
+                    entete=lignes[0] if lignes else None)
 
     return app
 # Démarrage : .venv/bin/uvicorn app.web.main:create_app --factory --port 8000

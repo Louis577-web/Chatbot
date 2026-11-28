@@ -160,3 +160,8 @@ def test_journal_et_signaux_s_affichent(client, moteur):
     se_connecter(client)
     assert "Connexion réussie" in client.get("/journal").text
     assert "Aucun signal" in client.get("/signaux").text
+
+
+def test_page_backtests_sans_resultat(client):
+    se_connecter(client)
+    assert "Aucun backtest" in client.get("/backtests").text

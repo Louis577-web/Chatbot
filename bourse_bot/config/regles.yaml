@@ -110,6 +110,14 @@ frais:
   droits_de_garde_pct_an: 0.20       # estimation
   droits_de_garde_minimum_mad_an: null
 
+# ---------------------------------------------------------------------
+#  Lab (backtests) — hypothèses de test
+# ---------------------------------------------------------------------
+lab:
+  slippage_pct: 0.5                        # ESTIMATION : écart moyen défavorable à l'achat et à la vente
+  minimums_courtage_a_tester_mad: [0, 20, 50]   # le minimum réel de BMCE est inconnu
+  annees_historique: 3                     # profondeur gratuite maximale de la source officielle
+
 fiscalite:
   plus_values_actions_cotees_pct: 15   # source officielle AMMC (art. 73-II-C CGI)
   dividendes_pct: null                 # SOURCES EN DÉSACCORD (15 % AMMC / 11,25 % en 2026 selon LF) — à confirmer

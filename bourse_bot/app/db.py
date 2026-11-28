@@ -102,7 +102,24 @@ operations = Table(
     Column("ref_journal", Integer),                      # lien vers la décision dans le journal
 )
 
-TABLES_AJOUT_SEUL = ("journal", "operations")
+backtests = Table(
+    "backtests", metadata,
+    Column("id", Integer, primary_key=True),
+    Column("lot", String(32), nullable=False),            # identifiant d'une exécution de Lab
+    Column("cree_le_utc", String(32), nullable=False),
+    Column("combinaison", String(120), nullable=False),
+    Column("periode", String(16), nullable=False),         # entrainement | verification
+    Column("debut", Date, nullable=False),
+    Column("fin", Date, nullable=False),
+    Column("metriques", Text, nullable=False),
+    Column("masi_rend_pct", Float),
+    Column("masi_source", Text),
+    Column("alertes", Text),
+    Column("hypotheses", Text, nullable=False),
+    Column("source", Text, nullable=False),
+)
+
+TABLES_AJOUT_SEUL = ("journal", "operations", "backtests")
 
 
 def url_par_defaut() -> str:
