@@ -165,3 +165,54 @@ def test_journal_et_signaux_s_affichent(client, moteur):
 def test_page_backtests_sans_resultat(client):
     se_connecter(client)
     assert "Aucun backtest" in client.get("/backtests").text
+
+
+@pytest.mark.parametrize("url", ["/approbations", "/positions", "/shield", "/reglages"])
+def test_nouvelles_pages_protegees_et_affichees(client, url):
+    assert client.get(url, follow_redirects=False).status_code == 303
+    se_connecter(client)
+    assert client.get(url).status_code == 200
+
+
+def test_kill_switch_exige_confirmation_ecrite(client, moteur):
+    from app.agents.shield import KILL_SWITCH, lire_etat
+    se_connecter(client)
+    html = client.get("/shield").text
+    import re
+    jeton = re.search(r'name="csrf" value="([^"]+)"', html).group(1)
+    client.post("/shield/kill", data={"action": "arreter", "confirmation": "oui", "csrf": jeton})
+    assert lire_etat(moteur, KILL_SWITCH) is None
+    client.post("/shield/kill", data={"action": "arreter", "confirmation": "ARRET", "csrf": "faux"})
+    assert lire_etat(moteur, KILL_SWITCH) is None                  # jeton invalide : refusé
+    client.post("/shield/kill", data={"action": "arreter", "confirmation": "ARRET", "csrf": jeton})
+    assert lire_etat(moteur, KILL_SWITCH) is not None
+    assert "ARRÊT D'URGENCE ACTIF" in client.get("/shield").text
+
+
+def test_reglages_apercu_puis_confirmation_journalisee(client, moteur, tmp_path, monkeypatch):
+    import re
+    import app.config as config
+    import app.web.main as webmain
+    fichier = tmp_path / "regles.yaml"
+    fichier.write_text(config.CHEMIN_REGLES.read_text(encoding="utf-8"), encoding="utf-8")
+    monkeypatch.setattr(config, "CHEMIN_REGLES", fichier)
+    se_connecter(client)
+    # l'application a capturé le chemin à sa création : on la recrée avec le chemin temporaire
+    from app.web.main import create_app
+    from fastapi.testclient import TestClient
+    from app.calendrier import Calendrier
+    from app.config import charger_calendrier, charger_regles
+    c2 = TestClient(create_app(moteur, Calendrier(charger_calendrier()), AUTH, horloge=MAINTENANT,
+                               regles_loader=charger_regles))
+    se_connecter(c2)
+    jeton = re.search(r'name="csrf" value="([^"]+)"', c2.get("/reglages").text).group(1)
+    nouveau = fichier.read_text(encoding="utf-8").replace("risque_par_trade_pct: 1.0", "risque_par_trade_pct: 0.5")
+    r = c2.post("/reglages/apercu", data={"contenu": nouveau, "csrf": jeton})
+    assert "risque_par_trade_pct: 0.5" in r.text and "Confirmer" in r.text
+    assert "risque_par_trade_pct: 1.0" in fichier.read_text(encoding="utf-8")     # rien d'écrit avant confirmation
+    c2.post("/reglages/confirmer", data={"csrf": jeton})
+    assert "risque_par_trade_pct: 0.5" in fichier.read_text(encoding="utf-8")
+    assert "Règles modifiées" in c2.get("/journal").text
+    casse = nouveau.replace("depart_mad: 2000", "")
+    r = c2.post("/reglages/apercu", data={"contenu": casse, "csrf": jeton})
+    assert "Fichier refusé" in r.text

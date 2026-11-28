@@ -89,6 +89,23 @@ limites_shield:
   exposition_max_par_secteur_pct: 40
   redemarrage: accord_explicite_requis
 
+# ---------------------------------------------------------------------
+#  Propositions, approbations et tickets
+# ---------------------------------------------------------------------
+approbation:
+  expiration_heure: "09:00"          # choisi le 28/11/2026 : expire à 9h00 le jour de la séance visée
+
+tickets:
+  jeu_de_sortie_actif: jeu_1_le_mien # tes seuils : +10 % / -7 % / 5 semaines
+  type_ordre: "à cours limité"
+  validite: "jour"                   # valable uniquement pour la séance visée
+  marge_prix_limite_pct: 1.0         # PROPOSITION À CONFIRMER : limite = dernière clôture + 1 %
+  relance_stop_minutes: 30           # relance si un stop touché reste sans réaction
+
+# Règles ayant passé Lab (frais et impôts inclus, mieux que le MASI). Vide = aucune.
+# En mode RÉEL, Shield bloque toute proposition issue d'une règle absente de cette liste.
+regles_validees_par_lab: []
+
 surveillance:
   alerte_silence_agent_minutes: 10      # agent sans battement depuis plus longtemps => ROUGE
 

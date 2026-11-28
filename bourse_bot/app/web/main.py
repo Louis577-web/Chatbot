@@ -83,6 +83,11 @@ def create_app(moteur: Engine | None = None, cal: Calendrier | None = None,
         })
         return r
 
+    def _derniers_messages():
+        from ..db import messages
+        with moteur.connect() as c:
+            return [dict(x) for x in c.execute(select(messages).order_by(messages.c.id.desc()).limit(8)).mappings()]
+
     def connecte(request: Request) -> bool:
         return request.session.get("ok") is True
 
@@ -162,7 +167,8 @@ def create_app(moteur: Engine | None = None, cal: Calendrier | None = None,
                     dd=vues.drawdown([p.valeur for p in courbe]), courbe_svg=Markup(svg_courbe(courbe)),
                     nb_points=len(courbe), masi=vues.comparaison_masi(moteur, debut) if debut else None,
                     agents=vues.etat_agents(moteur, maintenant, regles["surveillance"]["alerte_silence_agent_minutes"]),
-                    disponible=pf.cash_disponible(aujourd_hui), positions=lignes_pos)
+                    disponible=pf.cash_disponible(aujourd_hui), positions=lignes_pos,
+                    messages=_derniers_messages())
 
     # --- historique des opérations -------------------------------------------
     def ops_filtrees(du: str, au: str, ticker: str, type_: str, q: str) -> list[dict]:
@@ -269,6 +275,180 @@ def create_app(moteur: Engine | None = None, cal: Calendrier | None = None,
         with moteur.connect() as c:
             lignes = [dict(x) for x in c.execute(select(signaux).order_by(signaux.c.id.desc()).limit(200)).mappings()]
         return page(request, "signaux.html", lignes=lignes)
+
+    # --- protection des formulaires (jeton anti-falsification) ---------------------
+    import secrets as _secrets
+
+    def jeton(request: Request) -> str:
+        if "csrf" not in request.session:
+            request.session["csrf"] = _secrets.token_urlsafe(24)
+        return request.session["csrf"]
+
+    def verifier_jeton(request: Request, recu: str) -> bool:
+        return bool(recu) and recu == request.session.get("csrf")
+
+    tpl.env.globals["jeton"] = jeton
+
+    def contexte_ticket():
+        from ..agents.ticket import Contexte
+        mode = mode_courant(os.environ.get("MODE_REEL"), None)
+        return Contexte(moteur, regles_loader(), cal, Portefeuille(moteur, cal, mode), mode)
+
+    # --- approbations et tickets ---------------------------------------------------
+    @app.get("/approbations", response_class=HTMLResponse)
+    def page_approbations(request: Request, msg: str = ""):
+        if (r := exiger(request)):
+            return r
+        import json
+        from ..db import propositions, tickets
+        with moteur.connect() as c:
+            props = [dict(x) for x in c.execute(select(propositions).order_by(propositions.c.id.desc()).limit(50)).mappings()]
+            tks = [dict(x) for x in c.execute(select(tickets).order_by(tickets.c.id.desc()).limit(50)).mappings()]
+        for p_ in props:
+            p_["controles"] = json.loads(p_["verdict_shield"])
+        return page(request, "approbations.html", props=props, tickets=tks, msg=msg)
+
+    @app.post("/approbations/{pid}")
+    def approuver(request: Request, pid: int, decision: str = Form(...), csrf: str = Form("")):
+        if (r := exiger(request)):
+            return r
+        if not verifier_jeton(request, csrf):
+            return RedirectResponse("/approbations?msg=Formulaire+expir%C3%A9", status_code=303)
+        from ..agents.ticket import decider
+        from urllib.parse import quote
+        res = decider(contexte_ticket(), pid, decision == "ok", horloge(), "dashboard")
+        return RedirectResponse(f"/approbations?msg={quote(res)}", status_code=303)
+
+    @app.post("/tickets/{tid}/confirmer")
+    def confirmer_ticket(request: Request, tid: int, statut: str = Form(...), quantite: int = Form(0),
+                         prix: str = Form(""), frais: str = Form(""), csrf: str = Form("")):
+        if (r := exiger(request)):
+            return r
+        from urllib.parse import quote
+        if not verifier_jeton(request, csrf):
+            return RedirectResponse("/approbations?msg=Formulaire+expir%C3%A9", status_code=303)
+        from ..agents.ticket import ConfirmationRefusee, confirmer
+        def nombre(x):
+            return float(x.replace(",", ".")) if x.strip() else None
+        try:
+            res = confirmer(contexte_ticket(), tid, statut, quantite, nombre(prix), nombre(frais), horloge(),
+                            "confirmation manuelle (dashboard)")
+        except (ConfirmationRefusee, ValueError) as e:
+            res = f"REFUSÉ : {e}"
+        return RedirectResponse(f"/approbations?msg={quote(res)}", status_code=303)
+
+    # --- positions ----------------------------------------------------------------------
+    @app.get("/positions", response_class=HTMLResponse)
+    def page_positions(request: Request):
+        if (r := exiger(request)):
+            return r
+        from ..agents.ticket import plans_positions
+        ctx = contexte_ticket()
+        regles = ctx.regles
+        secteurs = {a["ticker"]: a["secteur"] for a in regles.get("actions_surveillees") or []}
+        plans = plans_positions(ctx)
+        lignes, total_actions, manque = [], 0.0, False
+        for t, p_ in ctx.pf.positions().items():
+            dc = vues.dernier_cours(moteur, t)
+            cours = dc["cloture"] if dc else None
+            valeur = p_.quantite * cours if cours else None
+            manque |= valeur is None
+            total_actions += valeur or 0
+            stop = plans.get(t, {}).get("stop")
+            lignes.append({"ticker": t, "secteur": secteurs.get(t, "?"), "quantite": p_.quantite,
+                           "prix_revient": p_.prix_revient, "cours": dc, "valeur": valeur,
+                           "latent": (valeur - p_.cout_total) if valeur is not None else None,
+                           "stop": stop, "distance_stop": ((cours / stop - 1) * 100) if cours and stop else None})
+        solde = ctx.pf.cash_total() + total_actions
+        par_secteur: dict[str, float] = {}
+        for l in lignes:
+            l["poids"] = (l["valeur"] / solde * 100) if l["valeur"] is not None and solde else None
+            par_secteur[l["secteur"]] = par_secteur.get(l["secteur"], 0) + (l["poids"] or 0)
+        return page(request, "positions.html", lignes=lignes, par_secteur=par_secteur, manque=manque, solde=solde)
+
+    # --- shield ---------------------------------------------------------------------------
+    @app.get("/shield", response_class=HTMLResponse)
+    def page_shield(request: Request, msg: str = ""):
+        if (r := exiger(request)):
+            return r
+        from ..agents.shield import KILL_SWITCH, SUSPENSION, lire_etat
+        regles = regles_loader()
+        with moteur.connect() as c:
+            blocs = [dict(x) for x in c.execute(select(journal).where(journal.c.agent == "shield", journal.c.type == "blocage")
+                                                 .order_by(journal.c.id.desc()).limit(50)).mappings()]
+        pf = Portefeuille(moteur, cal, "PAPER")
+        courbe = vues.courbe_valeur(moteur, pf.operations(), cal, vers_casa(horloge()).date())
+        ventes = [o for o in vues.operations_enrichies(pf.operations()) if o["type"] == "VENTE"]
+        serie = 0
+        for o in reversed(ventes):
+            if (o["pnl_realise"] or 0) < 0:
+                serie += 1
+            else:
+                break
+        return page(request, "shield.html", kill=lire_etat(moteur, KILL_SWITCH), susp=lire_etat(moteur, SUSPENSION),
+                    blocs=blocs, pnl=vues.pnl(courbe), serie=serie, lim=regles["limites_shield"], msg=msg,
+                    valeur=courbe[-1].valeur if courbe else None)
+
+    @app.post("/shield/kill")
+    def kill(request: Request, action: str = Form(...), confirmation: str = Form(""), csrf: str = Form("")):
+        if (r := exiger(request)):
+            return r
+        from ..agents.shield import KILL_SWITCH, SUSPENSION, ecrire_etat
+        from urllib.parse import quote
+        if not verifier_jeton(request, csrf):
+            return RedirectResponse("/shield?msg=Formulaire+expir%C3%A9", status_code=303)
+        attendu = {"arreter": "ARRET", "reprendre": "REPRENDRE", "reactiver": "REACTIVER"}.get(action)
+        if confirmation.strip().upper() != attendu:
+            return RedirectResponse(f"/shield?msg={quote(f'Rien fait : tape exactement {attendu} pour confirmer.')}", status_code=303)
+        cle = KILL_SWITCH if action in {"arreter", "reprendre"} else SUSPENSION
+        ecrire_etat(moteur, cle, action == "arreter", f"action « {action} » depuis le dashboard", horloge(), "toi")
+        return RedirectResponse(f"/shield?msg={quote('Fait.')}", status_code=303)
+
+    # --- réglages -----------------------------------------------------------------------------
+    from ..config import CHEMIN_REGLES
+
+    @app.get("/reglages", response_class=HTMLResponse)
+    def page_reglages(request: Request, msg: str = ""):
+        if (r := exiger(request)):
+            return r
+        return page(request, "reglages.html", contenu=CHEMIN_REGLES.read_text(encoding="utf-8"), apercu=None, msg=msg)
+
+    @app.post("/reglages/apercu", response_class=HTMLResponse)
+    def apercu_reglages(request: Request, contenu: str = Form(...), csrf: str = Form("")):
+        if (r := exiger(request)):
+            return r
+        import difflib, tempfile
+        from ..config import ErreurConfig
+        if not verifier_jeton(request, csrf):
+            return RedirectResponse("/reglages?msg=Formulaire+expir%C3%A9", status_code=303)
+        avant = CHEMIN_REGLES.read_text(encoding="utf-8")
+        contenu = contenu.replace("\r\n", "\n")
+        erreur = None
+        try:
+            with tempfile.NamedTemporaryFile("w", suffix=".yaml", delete=False, encoding="utf-8") as f:
+                f.write(contenu)
+            charger_regles(f.name)
+        except Exception as e:          # YAML invalide ou règle obligatoire manquante
+            erreur = f"Fichier refusé : {e}"
+        finally:
+            os.unlink(f.name)
+        diff = list(difflib.unified_diff(avant.splitlines(), contenu.splitlines(), "avant", "après", lineterm="", n=1))
+        request.session["reglages_attente"] = contenu if not erreur else None
+        return page(request, "reglages.html", contenu=contenu, apercu=diff, erreur=erreur, msg="")
+
+    @app.post("/reglages/confirmer")
+    def confirmer_reglages(request: Request, csrf: str = Form("")):
+        if (r := exiger(request)):
+            return r
+        import difflib
+        contenu = request.session.pop("reglages_attente", None)
+        if not verifier_jeton(request, csrf) or not contenu:
+            return RedirectResponse("/reglages?msg=Aucune+modification+en+attente", status_code=303)
+        avant = CHEMIN_REGLES.read_text(encoding="utf-8")
+        diff = "\n".join(difflib.unified_diff(avant.splitlines(), contenu.splitlines(), "avant", "après", lineterm="", n=0))
+        CHEMIN_REGLES.write_text(contenu, encoding="utf-8")
+        journaliser(moteur, horloge(), "dashboard", "reglages", "Règles modifiées depuis le dashboard.", details={"diff": diff})
+        return RedirectResponse("/reglages?msg=R%C3%A8gles+enregistr%C3%A9es+et+journalis%C3%A9es", status_code=303)
 
     # --- backtests ---------------------------------------------------------------
     @app.get("/backtests", response_class=HTMLResponse)

@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block titre %}Shield — Assistant BVC{% endblock %}
+{% block contenu %}
+{% if msg %}<p class="carte" role="status"><b>{{ msg }}</b></p>{% endif %}
+<section class="carte kill {{ 'actif' if kill }}">
+  <h1>Arrêt d'urgence</h1>
+  {% if kill %}
+    <p class="rouge"><b>ARRÊT D'URGENCE ACTIF</b> depuis le {{ kill.maj_utc|heure }} — aucun signal, aucune proposition, aucun ticket.</p>
+    <form method="post" action="/shield/kill" class="filtres">
+      <input type="hidden" name="csrf" value="{{ jeton(request) }}"><input type="hidden" name="action" value="reprendre">
+      <label>Tape REPRENDRE pour confirmer <input name="confirmation" autocomplete="off"></label>
+      <button>Reprendre</button>
+    </form>
+  {% else %}
+    <p>Suspend immédiatement tous les signaux, propositions et tickets. Rien ne repart sans toi.</p>
+    <form method="post" action="/shield/kill" class="filtres">
+      <input type="hidden" name="csrf" value="{{ jeton(request) }}"><input type="hidden" name="action" value="arreter">
+      <label>Tape ARRET pour confirmer <input name="confirmation" autocomplete="off"></label>
+      <button class="gros-rouge">KILL SWITCH</button>
+    </form>
+  {% endif %}
+</section>
+
+<section class="carte">
+  <h2>Limites de pertes</h2>
+  {% if susp %}
+    <p class="rouge"><b>Nouveaux tickets SUSPENDUS</b> : {{ susp.motif }} (depuis le {{ susp.maj_utc|heure }}).</p>
+    <form method="post" action="/shield/kill" class="filtres">
+      <input type="hidden" name="csrf" value="{{ jeton(request) }}"><input type="hidden" name="action" value="reactiver">
+      <label>Tape REACTIVER pour lever la suspension <input name="confirmation" autocomplete="off"></label>
+      <button>Réactiver</button>
+    </form>
+  {% else %}<p class="vert">Aucune suspension.</p>{% endif %}
+  <table class="compact">
+    <tr><th>Limite</th><th>Consommé</th><th>Maximum</th></tr>
+    <tr><td>Perte du jour</td><td>{{ pnl.jour_net|mad(True) }}</td><td>{{ lim.perte_max_jour_pct }} %</td></tr>
+    <tr><td>Perte de la semaine</td><td>{{ pnl.semaine_net|mad(True) }}</td><td>{{ lim.perte_max_semaine_pct }} %</td></tr>
+    <tr><td>Pertes consécutives</td><td>{{ serie }}</td><td>{{ lim.pertes_consecutives_max }}</td></tr>
+    <tr><td>Exposition par valeur</td><td colspan="2">max {{ lim.exposition_max_par_valeur_pct }} % (voir Positions)</td></tr>
+    <tr><td>Exposition par secteur</td><td colspan="2">max {{ lim.exposition_max_par_secteur_pct }} %</td></tr>
+  </table>
+</section>
+
+<section class="carte">
+  <h2>Blocages récents</h2>
+  <ul class="journal">{% for b in blocs %}<li><span class="meta">{{ b.horodatage_utc|heure }} · {{ b.ticker or '' }}</span><div>{{ b.message }}</div></li>
+  {% else %}<li>Aucun blocage.</li>{% endfor %}</ul>
+</section>
+{% endblock %}

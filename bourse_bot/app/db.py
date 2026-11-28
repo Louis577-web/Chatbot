@@ -119,7 +119,90 @@ backtests = Table(
     Column("source", Text, nullable=False),
 )
 
-TABLES_AJOUT_SEUL = ("journal", "operations", "backtests")
+etat_systeme = Table(
+    "etat_systeme", metadata,
+    Column("cle", String(48), primary_key=True),        # kill_switch | suspension_limites
+    Column("valeur", String(16), nullable=False),       # actif | inactif
+    Column("motif", Text),
+    Column("maj_utc", String(32), nullable=False),
+)
+
+propositions = Table(
+    "propositions", metadata,
+    Column("id", Integer, primary_key=True),
+    Column("cree_le_utc", String(32), nullable=False),
+    Column("signal_id", Integer),
+    Column("ticker", String(16), nullable=False),
+    Column("sens", String(8), nullable=False),           # ACHAT | VENTE
+    Column("quantite", Integer, nullable=False),
+    Column("prix_limite", Float, nullable=False),
+    Column("stop", Float),
+    Column("objectif", Float),
+    Column("seance_visee", Date, nullable=False),
+    Column("expire_le_utc", String(32), nullable=False),
+    Column("regle", String(160), nullable=False),
+    Column("raison", Text, nullable=False),
+    Column("statut", String(16), nullable=False),        # EN_ATTENTE | APPROUVEE | REFUSEE | EXPIREE | BLOQUEE
+    Column("verdict_shield", Text, nullable=False),
+    Column("risque_mad", Float), Column("risque_pct", Float), Column("risque_gap_mad", Float),
+    Column("decide_le_utc", String(32)),
+    Column("decide_par", String(32)),
+    UniqueConstraint("ticker", "sens", "seance_visee", "regle"),
+)
+
+tickets = Table(
+    "tickets", metadata,
+    Column("id", Integer, primary_key=True),
+    Column("proposition_id", Integer, nullable=False, unique=True),
+    Column("cree_le_utc", String(32), nullable=False),
+    Column("mode", String(8), nullable=False),
+    Column("ticker", String(16), nullable=False),
+    Column("sens", String(8), nullable=False),
+    Column("quantite", Integer, nullable=False),
+    Column("prix_limite", Float, nullable=False),
+    Column("stop", Float),
+    Column("seance_visee", Date, nullable=False),
+    Column("expire_le_utc", String(32), nullable=False),
+    Column("montant_estime", Float, nullable=False),
+    Column("frais_estimes", Float, nullable=False),
+    Column("texte", Text, nullable=False),
+    Column("statut", String(16), nullable=False),        # A_SAISIR | EXECUTE | PARTIEL | NON_EXECUTE | ANNULE | EXPIRE
+    Column("quantite_executee", Integer, nullable=False, default=0),
+)
+
+confirmations = Table(
+    "confirmations", metadata,
+    Column("id", Integer, primary_key=True),
+    Column("horodatage_utc", String(32), nullable=False),
+    Column("ticket_id", Integer, nullable=False),
+    Column("statut", String(16), nullable=False),
+    Column("quantite", Integer, nullable=False),
+    Column("prix", Float),
+    Column("frais", Float),
+    Column("source", String(120), nullable=False),
+    Column("operation_id", Integer),
+)
+
+messages = Table(
+    "messages", metadata,
+    Column("id", Integer, primary_key=True),
+    Column("horodatage_utc", String(32), nullable=False),
+    Column("urgence", String(8), nullable=False),        # soir | urgent | info
+    Column("titre", String(160), nullable=False),
+    Column("texte", Text, nullable=False),
+    Column("envoye_telegram", String(8), nullable=False, default="non"),
+    Column("cle", String(120), unique=True),             # évite d'envoyer deux fois la même alerte
+)
+
+revues = Table(
+    "revues", metadata,
+    Column("id", Integer, primary_key=True),
+    Column("semaine", Date, nullable=False, unique=True),
+    Column("cree_le_utc", String(32), nullable=False),
+    Column("texte", Text, nullable=False),
+)
+
+TABLES_AJOUT_SEUL = ("journal", "operations", "backtests", "confirmations", "revues")
 
 
 def url_par_defaut() -> str:

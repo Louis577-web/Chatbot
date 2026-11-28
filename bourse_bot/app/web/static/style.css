@@ -67,3 +67,12 @@ button { background: var(--accent); color: #fff; border: 0; cursor: pointer; }
 .erreur { color: var(--rouge); font-weight: 600; }
 footer { padding: 8px 16px 24px; max-width: 1100px; margin: 0 auto; }
 @media (max-width: 600px) { nav .bientot { display: none; } .bandeau .mode { font-size: 1.7rem; } }
+pre { white-space: pre-wrap; background: var(--fond); padding: 10px; border-radius: 6px; font-size: .9rem; }
+.boutons { display: flex; gap: 8px; } .secondaire { background: var(--doux); }
+.gros-rouge { background: var(--rouge); font-size: 1.3rem; font-weight: 800; padding: 12px 24px; }
+.kill.actif { border: 3px solid var(--rouge); }
+.paper { background: var(--paper); color: #fff; padding: 2px 6px; border-radius: 4px; font-size: .8rem; }
+textarea { width: 100%; font: .85rem/1.4 ui-monospace, monospace; background: var(--carte); color: var(--texte);
+           border: 1px solid var(--bord); border-radius: 6px; padding: 8px; margin: 8px 0; }
+.diff .ajout { color: var(--vert); } .diff .retrait { color: var(--rouge); }
+.prop.statut-bloquee, .prop.statut-expiree, .prop.statut-refusee { opacity: .7; }

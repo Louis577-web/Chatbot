@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block titre %}Réglages — Assistant BVC{% endblock %}
+{% block contenu %}
+{% if msg %}<p class="carte" role="status"><b>{{ msg }}</b></p>{% endif %}
+<section class="carte">
+  <h1>Mes règles</h1>
+  <p>Ton fichier de règles, commenté en français. Toute modification passe par un aperçu « avant / après », une confirmation, et est enregistrée dans le journal.</p>
+  {% if apercu is not none %}
+    <h2>Aperçu des changements</h2>
+    {% if erreur %}<p class="rouge"><b>{{ erreur }}</b></p>{% endif %}
+    {% if apercu %}<pre class="diff">{% for l in apercu %}<span class="{{ 'ajout' if l.startswith('+') else ('retrait' if l.startswith('-') else '') }}">{{ l }}</span>
+{% endfor %}</pre>{% else %}<p>Aucun changement.</p>{% endif %}
+    {% if not erreur and apercu %}
+    <form method="post" action="/reglages/confirmer"><input type="hidden" name="csrf" value="{{ jeton(request) }}">
+      <button>Confirmer et enregistrer</button> <a href="/reglages">Annuler</a></form>
+    {% endif %}
+  {% endif %}
+  <form method="post" action="/reglages/apercu">
+    <input type="hidden" name="csrf" value="{{ jeton(request) }}">
+    <textarea name="contenu" rows="30" spellcheck="false">{{ contenu }}</textarea>
+    <button>Voir l'aperçu avant / après</button>
+  </form>
+</section>
+{% endblock %}

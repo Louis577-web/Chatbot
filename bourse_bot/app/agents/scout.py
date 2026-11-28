@@ -78,6 +78,12 @@ class Scout:
                 battre(self.moteur, maintenant, NOM, "vert", "Analyse du jour déjà faite.")
                 return Resultat(jour, "deja_fait", message="Analyse du jour déjà faite.")
 
+        from .shield import systeme_suspendu
+        susp = systeme_suspendu(self.moteur)
+        if susp:
+            battre(self.moteur, maintenant, NOM, "orange", f"Signaux suspendus : {susp}")
+            return Resultat(jour, "suspendu", message=f"Signaux suspendus : {susp}")
+
         # --- cours du jour (page live) ---------------------------------
         try:
             live = self.client.live()

@@ -54,6 +54,13 @@
 </section>
 
 <section class="carte">
+  <h2>Messages du Coordinateur</h2>
+  {% for m in messages %}<details {{ 'open' if loop.first }}><summary>{{ m.horodatage_utc|heure }} · <b>{{ m.titre }}</b>
+    <small>(Telegram : {{ m.envoye_telegram }})</small></summary><pre>{{ m.texte }}</pre></details>
+  {% else %}<p>Aucun message pour l'instant.</p>{% endfor %}
+</section>
+
+<section class="carte">
   <h2>État des agents</h2>
   <ul class="agents">
   {% for a in agents %}

@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block titre %}Approbations et tickets — Assistant BVC{% endblock %}
+{% block contenu %}
+{% if msg %}<p class="carte" role="status"><b>{{ msg }}</b></p>{% endif %}
+<section class="carte">
+  <h1>Propositions</h1>
+  <p>Rien n'est fait sans ton accord. Une proposition sans réponse expire à 9h00 le jour de la séance visée.</p>
+  {% for p in props %}
+  <div class="carte prop statut-{{ p.statut|lower }}">
+    <h2>#{{ p.id }} · {{ p.sens }} {{ p.quantite }} {{ noms.get(p.ticker, '') }} ({{ p.ticker }}) — <span>{{ p.statut }}</span></h2>
+    <p>Prix limite <b>{{ p.prix_limite|mad }}</b>{% if p.stop %} · stop <b>{{ p.stop|mad }}</b>{% endif %}{% if p.objectif %} · objectif {{ p.objectif|mad }}{% endif %}
+      · séance du {{ p.seance_visee.strftime('%d/%m/%Y') }} · expire {{ p.expire_le_utc|heure }}</p>
+    {% if p.risque_mad is not none %}<p>Risque : <b>{{ p.risque_mad|mad }} ({{ p.risque_pct|pct(False) }})</b> · si gap sous le stop : {{ p.risque_gap_mad|mad }}</p>{% endif %}
+    {% if p.sens == 'ACHAT' %}<p class="rouge">⚠️ Règle NON validée par Lab (perd en backtest) : proposition pour observer en PAPER.</p>{% endif %}
+    <p>Raison : {{ p.raison }}<br><small>Règle : {{ p.regle }}</small></p>
+    <details><summary>Verdict de Shield</summary><ul>
+      {% for nom, ok, detail in p.controles %}<li class="{{ 'vert' if ok else 'rouge' }}">{{ '✔' if ok else '✘' }} {{ nom }} — {{ detail }}</li>{% endfor %}
+    </ul></details>
+    {% if p.statut == 'EN_ATTENTE' %}
+    <form method="post" action="/approbations/{{ p.id }}" class="boutons">
+      <input type="hidden" name="csrf" value="{{ jeton(request) }}">
+      <button name="decision" value="ok">✅ Approuver</button>
+      <button name="decision" value="non" class="secondaire">❌ Refuser</button>
+    </form>
+    {% endif %}
+  </div>
+  {% else %}<p>Aucune proposition.</p>{% endfor %}
+</section>
+
+<section class="carte">
+  <h1>Tickets à saisir</h1>
+  {% for t in tickets %}
+  <div class="carte">
+    <h2>Ticket #{{ t.id }} — {{ t.statut }}{% if t.mode == 'PAPER' %} <span class="paper">PAPER</span>{% endif %}</h2>
+    <pre id="ticket-{{ t.id }}">{{ t.texte }}</pre>
+    <button type="button" class="copier" data-cible="ticket-{{ t.id }}">📋 Copier</button>
+    {% if t.statut == 'A_SAISIR' and t.mode == 'REEL' %}
+    <form method="post" action="/tickets/{{ t.id }}/confirmer" class="filtres">
+      <input type="hidden" name="csrf" value="{{ jeton(request) }}">
+      <label>Résultat <select name="statut">
+        <option value="EXECUTE">Exécuté</option><option value="PARTIEL">Partiellement exécuté</option>
+        <option value="NON_EXECUTE">Non exécuté</option><option value="ANNULE">Annulé</option></select></label>
+      <label>Quantité réelle <input name="quantite" type="number" min="0" max="{{ t.quantite }}" value="{{ t.quantite }}"></label>
+      <label>Prix réel (MAD) <input name="prix" inputmode="decimal"></label>
+      <label>Frais réels (MAD, avis d'opéré) <input name="frais" inputmode="decimal"></label>
+      <button>Confirmer</button>
+    </form>
+    {% elif t.statut == 'A_SAISIR' %}<p><small>Mode PAPER : le bot exécutera ce ticket fictif après la clôture, à partir des cours officiels.</small></p>{% endif %}
+  </div>
+  {% else %}<p>Aucun ticket.</p>{% endfor %}
+</section>
+{% endblock %}

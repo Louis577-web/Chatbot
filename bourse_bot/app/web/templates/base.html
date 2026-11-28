@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block titre %}Assistant BVC{% endblock %}</title>
 <link rel="stylesheet" href="/static/style.css">
+<script src="/static/app.js" defer></script>
 </head>
 <body>
 <header class="bandeau mode-{{ mode|lower }}">
@@ -16,11 +17,11 @@
   <a href="/signaux" class="{{ 'actif' if page == 'signaux' }}">Signaux</a>
   <a href="/operations" class="{{ 'actif' if page == 'operations' }}">Historique</a>
   <a href="/journal" class="{{ 'actif' if page == 'journal' }}">Journal</a>
-  <span class="bientot" title="Arrive en Phase 3">Approbations</span>
-  <span class="bientot" title="Arrive en Phase 3">Positions</span>
-  <span class="bientot" title="Arrive en Phase 3">Shield</span>
+  <a href="/approbations" class="{{ 'actif' if page == 'approbations' }}">Approbations</a>
+  <a href="/positions" class="{{ 'actif' if page == 'positions' }}">Positions</a>
+  <a href="/shield" class="{{ 'actif' if page == 'shield' }}">Shield</a>
   <a href="/backtests" class="{{ 'actif' if page == 'backtests' }}">Backtests</a>
-  <span class="bientot" title="Arrive en Phase 3">Réglages</span>
+  <a href="/reglages" class="{{ 'actif' if page == 'reglages' }}">Réglages</a>
   <form method="post" action="/deconnexion" class="deco"><button>Déconnexion</button></form>
 </nav>
 <main>

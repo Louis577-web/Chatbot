@@ -19,7 +19,8 @@ from .calendrier import Calendrier, CalendrierNonVerifie
 from .db import barres, battements, indices
 from .temps import vers_casa
 
-AGENTS_ATTENDUS = ("worker", "scout")
+AGENTS_ATTENDUS = ("worker", "scout", "coordinateur")
+AGENTS_A_LA_DEMANDE = {"lab"}          # travaillent ponctuellement : pas d'alerte de silence
 
 
 def _jour(o: dict) -> date:
@@ -188,7 +189,9 @@ def etat_agents(moteur: Engine, maintenant: datetime, silence_min: int) -> list[
         dernier = datetime.fromisoformat(r["dernier_utc"])
         minutes = (maintenant - dernier).total_seconds() / 60
         etat, message = r["etat"], r["message"]
-        if minutes > silence_min:
+        if agent in AGENTS_A_LA_DEMANDE:
+            message = f"(à la demande) {message}"
+        elif minutes > silence_min:
             etat = "rouge"
             message = f"SILENCIEUX depuis {minutes / 60:.1f} h (dernier message : {r['message']})"
         res.append({"agent": agent, "etat": etat, "dernier_utc": dernier, "message": message})

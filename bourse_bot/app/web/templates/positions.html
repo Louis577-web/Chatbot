@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block titre %}Positions — Assistant BVC{% endblock %}
+{% block contenu %}
+<section class="carte">
+  <h1>Positions</h1>
+  <p>Une position n'existe ici qu'après une exécution confirmée.</p>
+  {% if manque %}<p class="rouge">Un cours manque : certaines valeurs ne sont pas calculées.</p>{% endif %}
+  <div class="defile"><table>
+    <tr><th>Valeur</th><th>Secteur</th><th>Qté</th><th>Prix de revient</th><th>Cours actuel</th><th>Valeur</th>
+      <th>Plus/moins-value latente</th><th>Stop prévu</th><th>Distance au stop</th><th>Poids</th></tr>
+    {% for l in lignes %}
+    <tr><td>{{ noms.get(l.ticker, '') }} ({{ l.ticker }})</td><td>{{ l.secteur }}</td><td>{{ l.quantite }}</td>
+      <td>{{ l.prix_revient|mad }}</td>
+      <td>{% if l.cours %}{{ l.cours.cloture|mad }}<br><small>{{ l.cours.seance.strftime('%d/%m/%Y') }}</small>{% else %}manquant{% endif %}</td>
+      <td>{{ l.valeur|mad }}</td><td class="{{ 'vert' if (l.latent or 0) > 0 else 'rouge' }}">{{ l.latent|mad(True) }}</td>
+      <td>{{ l.stop|mad if l.stop else 'AUCUN' }}</td><td>{{ l.distance_stop|pct }}</td><td>{{ l.poids|pct(False) }}</td></tr>
+    {% else %}<tr><td colspan="10">Aucune position.</td></tr>{% endfor %}
+  </table></div>
+  {% if par_secteur %}<h2>Poids par secteur</h2><ul>{% for s, p in par_secteur.items() %}<li>{{ s }} : {{ p|pct(False) }}</li>{% endfor %}</ul>{% endif %}
+</section>
+{% endblock %}
