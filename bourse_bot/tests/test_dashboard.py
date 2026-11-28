@@ -216,3 +216,16 @@ def test_reglages_apercu_puis_confirmation_journalisee(client, moteur, tmp_path,
     casse = nouveau.replace("depart_mad: 2000", "")
     r = c2.post("/reglages/apercu", data={"contenu": casse, "csrf": jeton})
     assert "Fichier refusé" in r.text
+
+
+def test_import_releve_pdf_refuse_puis_csv_avec_ecart_en_rouge(client):
+    import re
+    se_connecter(client)
+    jeton = re.search(r'name="csrf" value="([^"]+)"', client.get("/releves").text).group(1)
+    r = client.post("/releves/apercu", data={"csrf": jeton}, files={"fichier": ("avis.pdf", b"%PDF-1.4 xx", "application/pdf")})
+    assert "Refusé" in r.text and "ne devine pas" in r.text
+    csv_ = b"date;element;ticker;quantite;montant_mad\n2026-11-30;ESPECES;;;1500,00\n"
+    r = client.post("/releves/apercu", data={"csrf": jeton}, files={"fichier": ("r.csv", csv_, "text/csv")})
+    assert "Aperçu avant validation" in r.text
+    client.post("/releves/confirmer", data={"csrf": jeton})
+    assert "ÉCART avec le relevé" in client.get("/").text

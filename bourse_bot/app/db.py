@@ -202,7 +202,17 @@ revues = Table(
     Column("texte", Text, nullable=False),
 )
 
-TABLES_AJOUT_SEUL = ("journal", "operations", "backtests", "confirmations", "revues")
+rapprochements = Table(
+    "rapprochements", metadata,
+    Column("id", Integer, primary_key=True),
+    Column("horodatage_utc", String(32), nullable=False),
+    Column("date_releve", Date, nullable=False),
+    Column("fichier", String(200), nullable=False),
+    Column("resultat", String(8), nullable=False),        # ok | ecart
+    Column("details", Text, nullable=False),
+)
+
+TABLES_AJOUT_SEUL = ("journal", "operations", "backtests", "confirmations", "revues", "rapprochements")
 
 
 def url_par_defaut() -> str:

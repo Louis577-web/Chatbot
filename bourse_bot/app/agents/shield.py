@@ -137,7 +137,7 @@ def controler(moteur: Engine, regles: dict, cal: Calendrier, pf: Portefeuille, p
     try:
         ouverte = cal.est_jour_de_seance(prop.seance_visee)
         prochaine = aujourd_hui if cal.est_jour_de_seance(aujourd_hui) and \
-            vers_casa(quand).strftime("%H:%M") < cal.horaires["fixing_cloture"].split("-")[1] \
+            vers_casa(quand).strftime("%H:%M") < cal.horaires_du_jour(aujourd_hui)["cloture"] \
             else cal.seance_suivante(aujourd_hui)
         ok_s = ouverte and prop.seance_visee in {prochaine, aujourd_hui} and prop.seance_visee >= aujourd_hui
         ctrl("Séance", ok_s, f"{prop.seance_visee:%d/%m/%Y} " + ("ouverte" if ok_s else

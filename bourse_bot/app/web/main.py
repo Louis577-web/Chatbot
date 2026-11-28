@@ -11,7 +11,7 @@ from datetime import date, datetime
 from pathlib import Path
 from typing import Callable
 
-from fastapi import FastAPI, Form, Request
+from fastapi import FastAPI, File, Form, Request, UploadFile
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -82,6 +82,10 @@ def create_app(moteur: Engine | None = None, cal: Calendrier | None = None,
             "Cache-Control": "no-store",
         })
         return r
+
+    def _dernier_rappro():
+        from ..releves import dernier_rapprochement
+        return dernier_rapprochement(moteur)
 
     def _derniers_messages():
         from ..db import messages
@@ -168,7 +172,7 @@ def create_app(moteur: Engine | None = None, cal: Calendrier | None = None,
                     nb_points=len(courbe), masi=vues.comparaison_masi(moteur, debut) if debut else None,
                     agents=vues.etat_agents(moteur, maintenant, regles["surveillance"]["alerte_silence_agent_minutes"]),
                     disponible=pf.cash_disponible(aujourd_hui), positions=lignes_pos,
-                    messages=_derniers_messages())
+                    messages=_derniers_messages(), rapprochement=_dernier_rappro())
 
     # --- historique des opérations -------------------------------------------
     def ops_filtrees(du: str, au: str, ticker: str, type_: str, q: str) -> list[dict]:
@@ -449,6 +453,49 @@ def create_app(moteur: Engine | None = None, cal: Calendrier | None = None,
         CHEMIN_REGLES.write_text(contenu, encoding="utf-8")
         journaliser(moteur, horloge(), "dashboard", "reglages", "Règles modifiées depuis le dashboard.", details={"diff": diff})
         return RedirectResponse("/reglages?msg=R%C3%A8gles+enregistr%C3%A9es+et+journalis%C3%A9es", status_code=303)
+
+    # --- relevés et rapprochement ---------------------------------------------------
+
+    @app.get("/releves", response_class=HTMLResponse)
+    def page_releves(request: Request, msg: str = ""):
+        if (r := exiger(request)):
+            return r
+        from ..releves import dernier_rapprochement
+        return page(request, "releves.html", apercu=None, erreur=None, msg=msg, dernier=dernier_rapprochement(moteur))
+
+    @app.post("/releves/apercu", response_class=HTMLResponse)
+    async def apercu_releve(request: Request, fichier: UploadFile = File(...), csrf: str = Form("")):
+        if (r := exiger(request)):
+            return r
+        import base64
+        from ..releves import ImportIllisible, dernier_rapprochement, lire_releve
+        if not verifier_jeton(request, csrf):
+            return RedirectResponse("/releves?msg=Formulaire+expir%C3%A9", status_code=303)
+        contenu = await fichier.read()
+        if len(contenu) > 2_000_000:
+            return page(request, "releves.html", apercu=None, erreur="Fichier trop gros.", msg="", dernier=None)
+        try:
+            rel = lire_releve(contenu)
+        except ImportIllisible as e:
+            return page(request, "releves.html", apercu=None, erreur=str(e), msg="", dernier=dernier_rapprochement(moteur))
+        request.session["releve_attente"] = {"b64": base64.b64encode(contenu).decode(), "nom": fichier.filename or "relevé"}
+        return page(request, "releves.html", apercu=rel, erreur=None, msg="", dernier=dernier_rapprochement(moteur))
+
+    @app.post("/releves/confirmer")
+    def confirmer_releve(request: Request, csrf: str = Form("")):
+        if (r := exiger(request)):
+            return r
+        import base64
+        from urllib.parse import quote
+        from ..releves import lire_releve, rapprocher
+        att = request.session.pop("releve_attente", None)
+        if not verifier_jeton(request, csrf) or not att:
+            return RedirectResponse("/releves?msg=Aucun+relev%C3%A9+en+attente", status_code=303)
+        rel = lire_releve(base64.b64decode(att["b64"]))
+        mode = mode_courant(os.environ.get("MODE_REEL"), None)
+        res = rapprocher(moteur, Portefeuille(moteur, cal, mode), rel, att["nom"], horloge())
+        txt = "Conforme : le bot correspond au relevé." if res["resultat"] == "ok" else "ÉCART : " + " ; ".join(res["ecarts"])
+        return RedirectResponse(f"/releves?msg={quote(txt)}", status_code=303)
 
     # --- backtests ---------------------------------------------------------------
     @app.get("/backtests", response_class=HTMLResponse)

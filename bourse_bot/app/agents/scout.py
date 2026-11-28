@@ -66,7 +66,7 @@ class Scout:
             battre(self.moteur, maintenant, NOM, "vert", msg)
             return Resultat(jour, "repos", alertes=[alerte_cal] if alerte_cal else [], message=msg)
 
-        cloture_utc = heure_casa_vers_utc(jour, self.cal.horaires["fixing_cloture"].split("-")[1])
+        cloture_utc = heure_casa_vers_utc(jour, self.cal.horaires_du_jour(jour)["cloture"])
         if maintenant < cloture_utc + timedelta(minutes=MARGE_APRES_CLOTURE_MIN):
             msg = "Séance pas encore clôturée : Scout attend la clôture pour travailler sur des cours définitifs."
             battre(self.moteur, maintenant, NOM, "vert", msg)

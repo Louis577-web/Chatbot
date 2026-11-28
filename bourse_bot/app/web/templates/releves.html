@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block titre %}Relevés — Assistant BVC{% endblock %}
+{% block contenu %}
+{% if msg %}<p class="carte" role="status"><b>{{ msg }}</b></p>{% endif %}
+<section class="carte">
+  <h1>Importer un relevé de portefeuille</h1>
+  <p>Le bot compare ton relevé (espèces et actions) à ce qu'il a enregistré. Tout écart s'affiche en rouge et est noté dans le journal.
+     Format accepté pour l'instant : CSV (modèle ci-dessous). Un document illisible est refusé : le bot ne devine jamais.</p>
+  {% if mode == 'PAPER' %}<p class="rouge">Mode PAPER : la comparaison se fait avec le portefeuille fictif (pour tester seulement).</p>{% endif %}
+  {% if erreur %}<p class="rouge"><b>Refusé : {{ erreur }}</b></p>{% endif %}
+  {% if apercu %}
+    <h2>Aperçu avant validation</h2>
+    <p>Relevé du {{ apercu.date.strftime('%d/%m/%Y') }} · espèces {{ apercu.especes|mad }}</p>
+    <ul>{% for t, q in apercu.titres.items() %}<li>{{ t }} : {{ q }} action(s)</li>{% else %}<li>Aucune action</li>{% endfor %}</ul>
+    <form method="post" action="/releves/confirmer"><input type="hidden" name="csrf" value="{{ jeton(request) }}">
+      <button>Valider et comparer</button> <a href="/releves">Annuler</a></form>
+  {% endif %}
+  <form method="post" action="/releves/apercu" enctype="multipart/form-data" class="filtres">
+    <input type="hidden" name="csrf" value="{{ jeton(request) }}">
+    <label>Fichier <input type="file" name="fichier" accept=".csv,.pdf" required></label>
+    <button>Voir l'aperçu</button>
+  </form>
+  <h2>Modèle CSV</h2>
+  <pre>date;element;ticker;quantite;montant_mad
+2026-11-30;ESPECES;;;1729,00
+2026-11-30;TITRE;IAM;3;</pre>
+  {% if dernier %}<h2>Dernier rapprochement</h2>
+    <p class="{{ 'rouge' if dernier.resultat == 'ecart' else 'vert' }}">{{ dernier.date_releve.strftime('%d/%m/%Y') }} ({{ dernier.fichier }}) :
+      {{ 'ÉCART — ' ~ (dernier.ecarts|join(' ; ')) if dernier.resultat == 'ecart' else 'conforme' }}</p>{% endif %}
+</section>
+{% endblock %}

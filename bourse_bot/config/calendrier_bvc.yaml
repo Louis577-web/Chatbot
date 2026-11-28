@@ -21,8 +21,13 @@ horaires_normaux:
   fixing_cloture: "15:20-15:30"
 
 horaires_ramadan:
-  verifie: false
-  # La Bourse publie un avis chaque année avant le Ramadan. À saisir dès publication.
+  # La Bourse publie un avis chaque année avant le Ramadan. À saisir dès publication, par exemple :
+  #   periodes:
+  #     - {debut: 2027-02-08, fin: 2027-03-09, verifie: true, source: "avis n°…",
+  #        pre_negociation: "…", fixing_ouverture: "…", continu: "09:30-13:20", fixing_cloture: "13:20-13:30"}
+  # Tant qu'aucune période n'est saisie, les horaires normaux s'appliquent. Le bot alerte
+  # (urgent) si une séance tombe dans le mois de Ramadan estimé sans horaires saisis.
+  periodes: []
 
 annees:
   2026:

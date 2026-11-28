@@ -34,6 +34,29 @@ class Calendrier:
                 "impossible de savoir si la Bourse est ouverte ce jour-là."
             )
 
+    def horaires_du_jour(self, d: date) -> dict:
+        """Horaires de la séance du jour d : ceux du Ramadan si d tombe dans une période
+        déclarée, sinon les horaires normaux. Renvoie aussi 'ouverture' et 'cloture' (HH:MM)."""
+        h = self.horaires
+        for per in (self.data.get("horaires_ramadan") or {}).get("periodes") or []:
+            deb = per["debut"] if isinstance(per["debut"], date) else date.fromisoformat(str(per["debut"]))
+            fin = per["fin"] if isinstance(per["fin"], date) else date.fromisoformat(str(per["fin"]))
+            if deb <= d <= fin:
+                h = per
+                break
+        return {**h, "ouverture": h["continu"].split("-")[0], "cloture": h["fixing_cloture"].split("-")[1],
+                "ramadan": h is not self.horaires}
+
+    def ramadan_sans_horaires(self, d: date) -> bool:
+        """Vrai si d est probablement en Ramadan (dans les 30 jours avant l'Aïd Al Fitr du
+        calendrier) alors qu'aucun horaire de Ramadan n'est saisi : les horaires sont incertains."""
+        if self.horaires_du_jour(d)["ramadan"]:
+            return False
+        for j, f in self._feries.items():
+            if "fitr" in f["nom"].lower() and timedelta(days=0) < j - d <= timedelta(days=30):
+                return True
+        return False
+
     def horaires_verifies(self) -> bool:
         return bool(self.horaires.get("verifie"))
 

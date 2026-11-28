@@ -22,9 +22,14 @@
     {% if maj %}Cours mis à jour le {{ maj.recupere_le_utc|heure }} (séance du {{ maj.seance.strftime('%d/%m/%Y') }}) — {{ maj.source }}, différés de 15 min.
     {% else %}Aucun cours enregistré pour l'instant.{% endif %}
   </div>
-  <div class="rapprochement neutre">
-    Rapprochement avec les relevés : <b>sans objet en mode PAPER</b> (aucun relevé de société de bourse importé).
-  </div>
+  {% if rapprochement and rapprochement.resultat == 'ecart' %}
+  <div class="rapprochement ecart">⚠️ ÉCART avec le relevé du {{ rapprochement.date_releve.strftime('%d/%m/%Y') }} :
+    {{ rapprochement.ecarts|join(' ; ') }} — <a href="/releves">voir</a></div>
+  {% elif rapprochement %}
+  <div class="rapprochement neutre">✔ Conforme au relevé du {{ rapprochement.date_releve.strftime('%d/%m/%Y') }}.</div>
+  {% else %}
+  <div class="rapprochement neutre">Rapprochement avec les relevés : <b>aucun relevé importé</b>{% if mode == 'PAPER' %} (sans objet en mode PAPER){% endif %}. <a href="/releves">Importer</a></div>
+  {% endif %}
 </section>
 
 <section class="grille">

@@ -162,7 +162,7 @@ def _creer_ticket(ctx: Contexte, p: dict, quand: datetime) -> int:
     montant = p["quantite"] * p["prix_limite"]
     frais = frais_ordre(montant, ctx.regles["frais"])
     total = montant + frais["total"] if p["sens"] == "ACHAT" else montant - frais["total"]
-    fin_seance = heure_casa_vers_utc(p["seance_visee"], ctx.cal.horaires["fixing_cloture"].split("-")[1])
+    fin_seance = heure_casa_vers_utc(p["seance_visee"], ctx.cal.horaires_du_jour(p["seance_visee"])["cloture"])
     entete = f"⚠️ {MENTION_PAPER} ⚠️\n" if ctx.mode == "PAPER" else ""
     lignes = [
         f"{entete}TICKET D'ORDRE — à saisir dans BK Bourse",
@@ -308,7 +308,7 @@ def verifier_stops(ctx: Contexte, cours: dict[str, float], quand: datetime) -> l
     alertes = []
     try:
         seance = ctx.cal.seance_suivante(vers_casa(quand).date()) if vers_casa(quand).strftime("%H:%M") >= \
-            ctx.cal.horaires["fixing_cloture"].split("-")[1] or not ctx.cal.est_jour_de_seance(vers_casa(quand).date()) \
+            ctx.cal.horaires_du_jour(vers_casa(quand).date())["cloture"] or not ctx.cal.est_jour_de_seance(vers_casa(quand).date()) \
             else vers_casa(quand).date()
     except Exception as e:  # calendrier inconnu : on alerte quand même
         seance, _ = None, e

@@ -9,7 +9,7 @@ Mode **PAPER** (portefeuille fictif) par défaut.
 - `docs/phase0_sources.md` : ce qui a été vérifié, avec les sources.
 - `.env.example` : la liste des secrets (sans valeurs). Le vrai `.env` n'est jamais sur git.
 
-État : **Phase 3 terminée (équipe complète) — en attente de validation**.
+État : **Phase 4 terminée (stress tests) — en attente de validation**.
 
 ## Lancer
 ```bash

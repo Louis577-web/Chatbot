@@ -28,6 +28,12 @@ from . import vues
 INTERVALLE_STOPS = timedelta(minutes=15)
 
 
+def cle_relance_stop(alerte: str, local: datetime, minutes: int) -> str:
+    """Une alerte de stop par tranche de `minutes` : tant que je n'ai pas réagi, je suis RELANCÉ."""
+    tranche = (local.hour * 60 + local.minute) // minutes
+    return f"stop-{hashlib.sha1(alerte[:60].encode()).hexdigest()[:12]}-{local:%Y%m%d}-{tranche}"
+
+
 @dataclass
 class Etat:
     derniere_verif_stops: datetime | None = None
@@ -63,8 +69,15 @@ def cycle(moteur: Engine, regles: dict, cal: Calendrier, client: ClientBVC, tg: 
     if alerte_cal:
         coord.poster(quand, "📅 Calendrier de l'année prochaine", alerte_cal, "info", cle=f"calan-{local:%Y%m}")
 
+    if jour_seance and cal.ramadan_sans_horaires(local.date()):
+        coord.poster(quand, "🌙 Horaires du Ramadan inconnus",
+                     "La séance tombe probablement pendant le Ramadan, mais les horaires aménagés ne sont pas "
+                     "saisis dans calendrier_bvc.yaml. Les heures de surveillance peuvent être fausses : "
+                     "vérifie l'avis de la Bourse.", "urgent", cle=f"ramadan-{local:%Y%m%d}")
+
     # 3. en séance : surveillance des stops toutes les 15 minutes
-    debut, fin = cal.horaires["continu"].split("-")[0], cal.horaires["fixing_cloture"].split("-")[1]
+    h_jour = cal.horaires_du_jour(local.date())
+    debut, fin = h_jour["ouverture"], h_jour["cloture"]
     en_seance = jour_seance and debut <= local.strftime("%H:%M") <= fin
     if en_seance and ctx.pf.positions() and (etat.derniere_verif_stops is None
                                              or quand - etat.derniere_verif_stops >= INTERVALLE_STOPS):
@@ -74,7 +87,8 @@ def cycle(moteur: Engine, regles: dict, cal: Calendrier, client: ClientBVC, tg: 
             if live.seance != local.date():
                 raise FormatInattendu(f"séance affichée {live.seance:%d/%m/%Y}")
             for a in verifier_stops(ctx, {t: c.dernier_cours for t, c in live.cours.items()}, quand):
-                coord.poster(quand, "🚨 STOP TOUCHÉ", a, "urgent", cle=f"stop-{a[:40]}-{local:%Y%m%d}")
+                coord.poster(quand, "🚨 STOP TOUCHÉ", a, "urgent",
+                             cle=cle_relance_stop(a, local, regles["tickets"]["relance_stop_minutes"]))
         except (SourceIndisponible, FormatInattendu) as e:
             coord.poster(quand, "🔴 Donnée périmée en séance",
                          f"Impossible de surveiller les stops : {e}. Surveille tes positions toi-même.",
