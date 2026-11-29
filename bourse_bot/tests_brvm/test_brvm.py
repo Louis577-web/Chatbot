@@ -235,3 +235,10 @@ def test_lab_clotures_seulement(moteur, cal, regles):
     r = simuler({"AAAA": bs}, {"AAAA": "X"}, p, seances[0], seances[-1])
     assert r.trades and r.trades[0].prix_entree == pytest.approx(106.0 * (1 + p.slippage_pct / 100))
     assert r.trades[0].motif == "stop (vu à la clôture)"
+
+
+def test_arrondi_au_seuil_tolere_mais_vrai_saut_signale(cal):
+    from app.data.bvc import Barre
+    b = lambda j, c: Barre("AAAA", date(2026, 11, j), None, None, None, c, 1.0, 1, 0)
+    assert not sauts_suspects([b(2, 1000), b(3, 1076)], cal.seuil_variation_pct)      # +7,6 % : arrondi
+    assert sauts_suspects([b(2, 1000), b(3, 1300)], cal.seuil_variation_pct)          # +30 % : suspect
