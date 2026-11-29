@@ -21,10 +21,23 @@ marche:
   effet_de_levier: interdit
 
 # ---------------------------------------------------------------------
-#  Liste d'actions surveillées — À CHOISIR par moi dans la liste réelle
-#  (Phase 0 BRVM). Vide = Scout ne surveille rien.
+#  Liste d'actions surveillées — choisie le 29/11/2026 :
+#  « 10 actives avec maximum 3 banques + Orange » (cours et volumes : brvm.org,
+#  séance du 27/11/2026). Secteurs INDICATIFS (à remplacer par la
+#  classification officielle BRVM) — ils servent à la limite de 40 % par secteur.
 # ---------------------------------------------------------------------
-actions_surveillees: []
+actions_surveillees:
+  - {ticker: SNTS, nom: "Sonatel (Sénégal)", secteur: "Télécommunications"}
+  - {ticker: ORAC, nom: "Orange Côte d'Ivoire", secteur: "Télécommunications"}   # 17 990 FCFA > prix max : voir filtres
+  - {ticker: BOAC, nom: "Bank of Africa Côte d'Ivoire", secteur: "Banques"}
+  - {ticker: BBGC, nom: "Bridge Bank Group Côte d'Ivoire", secteur: "Banques"}
+  - {ticker: SIBC, nom: "Société Ivoirienne de Banque", secteur: "Banques"}
+  - {ticker: SDSC, nom: "Africa Global Logistics Côte d'Ivoire", secteur: "Transport et logistique"}
+  - {ticker: SCRC, nom: "Sucrivoire", secteur: "Agroalimentaire"}
+  - {ticker: SAFC, nom: "SAFCA Côte d'Ivoire (crédit-bail)", secteur: "Services financiers"}
+  - {ticker: LNBB, nom: "Loterie Nationale du Bénin", secteur: "Services"}
+  - {ticker: CIEC, nom: "CIE Côte d'Ivoire (électricité)", secteur: "Services publics"}
+  - {ticker: SPHC, nom: "SAPH Côte d'Ivoire (caoutchouc)", secteur: "Agroalimentaire"}
 
 filtres:
   prix_max_par_action_mad: 15000     # en FCFA — choisi le 29/11/2026
