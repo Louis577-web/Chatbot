@@ -23,6 +23,7 @@ from starlette.middleware.sessions import SessionMiddleware
 from ..calendrier import Calendrier
 from ..config import charger_calendrier, charger_regles
 from ..db import backtests, creer_moteur, journal, journaliser, signaux
+from ..marche import DEVISE, NOM_MARCHE
 from ..mode import MENTION_PAPER, mode_courant
 from ..portefeuille import Portefeuille
 from ..temps import maintenant_utc, vers_casa
@@ -39,7 +40,7 @@ def _mad(v, signe=False) -> str:
     if v is None:
         return "—"
     s = f"{v:+,.2f}" if signe else f"{v:,.2f}"
-    return s.replace(",", " ").replace(".", ",") + " MAD"
+    return s.replace(",", " ").replace(".", ",") + " " + DEVISE
 
 
 def _pct(v, signe=True) -> str:
@@ -71,6 +72,8 @@ def create_app(moteur: Engine | None = None, cal: Calendrier | None = None,
     app.mount("/static", StaticFiles(directory=ICI / "static"), name="static")
     tpl = Jinja2Templates(directory=ICI / "templates")
     tpl.env.filters.update(mad=_mad, pct=_pct, heure=_heure)
+    from ..marche import MARCHE
+    tpl.env.globals.update(devise=DEVISE, nom_marche=NOM_MARCHE, import_manuel=(MARCHE != "BVC"))
 
     @app.middleware("http")
     async def entetes_securite(request: Request, call_next):
@@ -169,7 +172,7 @@ def create_app(moteur: Engine | None = None, cal: Calendrier | None = None,
                     variation_pct=(round((solde - apports) / apports * 100, 2) if solde is not None and apports else None),
                     debut=debut, maj=vues.derniere_maj_cours(moteur), pnl=vues.pnl(courbe),
                     dd=vues.drawdown([p.valeur for p in courbe]), courbe_svg=Markup(svg_courbe(courbe)),
-                    nb_points=len(courbe), masi=vues.comparaison_masi(moteur, debut) if debut else None,
+                    nb_points=len(courbe), masi=vues.comparaison_masi(moteur, debut, cal.data.get("indice_reference", "MASI")) if debut else None,
                     agents=vues.etat_agents(moteur, maintenant, regles["surveillance"]["alerte_silence_agent_minutes"]),
                     disponible=pf.cash_disponible(aujourd_hui), positions=lignes_pos,
                     messages=_derniers_messages(), rapprochement=_dernier_rappro())
@@ -497,9 +500,70 @@ def create_app(moteur: Engine | None = None, cal: Calendrier | None = None,
         txt = "Conforme : le bot correspond au relevé." if res["resultat"] == "ok" else "ÉCART : " + " ; ".join(res["ecarts"])
         return RedirectResponse(f"/releves?msg={quote(txt)}", status_code=303)
 
+    # --- import manuel des cours (BRVM) ---------------------------------------------
+    @app.get("/import-cours", response_class=HTMLResponse)
+    def page_import(request: Request, msg: str = ""):
+        if (r := exiger(request)):
+            return r
+        return page(request, "import_cours.html", apercu=None, erreur=None, msg=msg)
+
+    @app.post("/import-cours/apercu", response_class=HTMLResponse)
+    async def apercu_import(request: Request, fichier: UploadFile = File(...), origine: str = Form(""),
+                            csrf: str = Form("")):
+        if (r := exiger(request)):
+            return r
+        import base64
+        from ..data.import_cours import ImportRefuse, lire
+        if not verifier_jeton(request, csrf):
+            return RedirectResponse("/import-cours?msg=Formulaire+expir%C3%A9", status_code=303)
+        contenu = await fichier.read()
+        if len(contenu) > 10_000_000:
+            return page(request, "import_cours.html", apercu=None, erreur="Fichier trop gros (10 Mo max).", msg="")
+        try:
+            ap = lire(contenu, cal.seuil_variation_pct)
+        except ImportRefuse as e:
+            return page(request, "import_cours.html", apercu=None, erreur=str(e), msg="")
+        request.session["import_attente"] = {"b64": base64.b64encode(contenu).decode(),
+                                             "nom": fichier.filename or "fichier",
+                                             "origine": origine.strip()[:80] or "origine non précisée"}
+        inconnus = sorted(set(ap.tickers) - {a["ticker"] for a in regles_loader().get("actions_surveillees") or []})
+        return page(request, "import_cours.html", apercu=ap, erreur=None, msg="", inconnus=inconnus)
+
+    @app.post("/import-cours/confirmer")
+    def confirmer_import(request: Request, csrf: str = Form("")):
+        if (r := exiger(request)):
+            return r
+        import base64
+        from urllib.parse import quote
+        from ..data.import_cours import enregistrer, lire
+        att = request.session.pop("import_attente", None)
+        if not verifier_jeton(request, csrf) or not att:
+            return RedirectResponse("/import-cours?msg=Aucun+import+en+attente", status_code=303)
+        ap = lire(base64.b64decode(att["b64"]), cal.seuil_variation_pct)
+        quand = horloge()
+        source = f"Export {att['origine']} importé manuellement le {vers_casa(quand):%d/%m/%Y %H:%M} ({att['nom']})"
+        return RedirectResponse(f"/import-cours?msg={quote(enregistrer(moteur, ap, source, quand))}", status_code=303)
+
+    @app.post("/backtests/lancer")
+    def lancer_lab(request: Request, csrf: str = Form("")):
+        if (r := exiger(request)):
+            return r
+        from urllib.parse import quote
+        from ..agents.lab_run import executer_lab_local
+        if not verifier_jeton(request, csrf):
+            return RedirectResponse("/backtests?msg=Formulaire+expir%C3%A9", status_code=303)
+        try:
+            res = executer_lab_local(moteur, regles_loader(), cal, horloge)
+            msg = f"Lab terminé : {len(res['resume'])} combinaisons testées."
+            if res["exclus"]:
+                msg += f" Valeurs écartées (sauts impossibles) : {', '.join(res['exclus'])}."
+        except ValueError as e:
+            msg = f"Lab impossible : {e}"
+        return RedirectResponse(f"/backtests?msg={quote(msg)}", status_code=303)
+
     # --- backtests ---------------------------------------------------------------
     @app.get("/backtests", response_class=HTMLResponse)
-    def page_backtests(request: Request):
+    def page_backtests(request: Request, msg: str = ""):
         if (r := exiger(request)):
             return r
         import json
@@ -513,7 +577,7 @@ def create_app(moteur: Engine | None = None, cal: Calendrier | None = None,
             c_ = combis.setdefault(l["combinaison"], {"nom": l["combinaison"], "alertes": json.loads(l["alertes"] or "[]")})
             c_[l["periode"]] = l
         return page(request, "backtests.html", combis=list(combis.values()),
-                    hypotheses=json.loads(lignes[0]["hypotheses"]) if lignes else [],
+                    hypotheses=json.loads(lignes[0]["hypotheses"]) if lignes else [], msg=msg,
                     entete=lignes[0] if lignes else None)
 
     return app

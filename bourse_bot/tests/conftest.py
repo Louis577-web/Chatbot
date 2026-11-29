@@ -2,6 +2,10 @@
 (elles ne sont jamais affichées ni enregistrées dans la vraie base)."""
 from __future__ import annotations
 
+import os
+
+os.environ.setdefault("MARCHE", "BVC")   # ces tests portent sur la Bourse de Casablanca
+
 import copy
 import json
 from datetime import date, datetime

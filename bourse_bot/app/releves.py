@@ -27,6 +27,7 @@ from sqlalchemy.engine import Engine
 from .db import journaliser, rapprochements
 from .portefeuille import Portefeuille
 from .temps import iso_utc
+from .marche import DEVISE
 
 TOLERANCE_MAD = 0.01
 
@@ -132,8 +133,8 @@ def rapprocher(moteur: Engine, pf: Portefeuille, releve: Releve, fichier: str, q
     ecarts = []
     cash_bot = pf.cash_total()
     if abs(cash_bot - releve.especes) > TOLERANCE_MAD:
-        ecarts.append(f"Espèces : bot {cash_bot:.2f} MAD, relevé {releve.especes:.2f} MAD "
-                      f"(écart {releve.especes - cash_bot:+.2f} MAD)")
+        ecarts.append(f"Espèces : bot {cash_bot:.2f} {DEVISE}, relevé {releve.especes:.2f} {DEVISE} "
+                      f"(écart {releve.especes - cash_bot:+.2f} {DEVISE})")
     pos = {t: p.quantite for t, p in pf.positions().items()}
     for t in sorted(set(pos) | set(releve.titres)):
         if pos.get(t, 0) != releve.titres.get(t, 0):

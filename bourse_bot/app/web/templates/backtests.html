@@ -3,15 +3,18 @@
 {% block contenu %}
 <section class="carte">
   <h1>Backtests de Lab</h1>
+  {% if msg %}<p role="status"><b>{{ msg }}</b></p>{% endif %}
+  {% if import_manuel %}<form method="post" action="/backtests/lancer"><input type="hidden" name="csrf" value="{{ jeton(request) }}">
+    <button>Lancer Lab sur les cours importés</button></form>{% endif %}
   {% if not entete %}<p>Aucun backtest pour l'instant.</p>{% else %}
   <p class="source">Calculé le {{ entete.cree_le_utc|heure }} · {{ entete.source }}</p>
-  <p>Capital de départ : 2 000 MAD dans chaque période. « Net » = après frais, slippage et impôts. Le MASI Rentabilité Net inclut les dividendes réinvestis.</p>
+  <p>Le capital de départ des règles est remis à zéro au début de chaque période. « Net » = après frais, slippage et impôts. La colonne « indice » donne l'indice de référence du marché sur la même période (voir sa source).</p>
   {% for c in combis %}
   <div class="carte">
     <h2>{{ c.nom }}</h2>
     <div class="defile"><table>
       <tr><th>Période</th><th>Dates</th><th>Trades</th><th>Réussite</th><th>Gain moyen</th><th>Perte moyenne</th><th>Profit factor</th>
-        <th>Drawdown max</th><th>Rendement net</th><th>MASI RN</th><th>Frais</th><th>Impôts</th></tr>
+        <th>Drawdown max</th><th>Rendement net</th><th>Indice</th><th>Frais</th><th>Impôts</th></tr>
       {% for per, lib in [('entrainement','Entraînement'),('verification','Vérification')] %}{% set l = c[per] %}
       <tr><td>{{ lib }}</td><td>{{ l.debut.strftime('%d/%m/%Y') }} → {{ l.fin.strftime('%d/%m/%Y') }}</td><td>{{ l.m.nb_trades }}</td>
         <td>{{ l.m.taux_reussite_pct|pct(False) }}</td><td>{{ l.m.gain_moyen|mad }}</td><td>{{ l.m.perte_moyenne|mad }}</td>

@@ -220,7 +220,9 @@ def url_par_defaut() -> str:
     if url:
         return url
     (BASE_DIR / "data").mkdir(exist_ok=True)
-    return f"sqlite:///{BASE_DIR / 'data' / 'bourse.sqlite3'}"
+    from .marche import MARCHE
+    nom = "bourse.sqlite3" if MARCHE == "BVC" else f"bourse_{MARCHE.lower()}.sqlite3"   # une base par marché
+    return f"sqlite:///{BASE_DIR / 'data' / nom}"
 
 
 def creer_moteur(url: str | None = None) -> Engine:

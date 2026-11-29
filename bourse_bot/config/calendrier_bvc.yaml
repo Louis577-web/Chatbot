@@ -29,6 +29,13 @@ horaires_ramadan:
   # (urgent) si une séance tombe dans le mois de Ramadan estimé sans horaires saisis.
   periodes: []
 
+indice_reference: MASI
+
+regles_marche:
+  seuil_variation_prudent_pct: 6.0     # plus bas des seuils officiels (fixing 6 %, continu 10 %)
+  reglement_livraison_seances: 3      # J+3 (Maroclear)
+  decimales_prix: 2
+
 annees:
   2026:
     verifie: true

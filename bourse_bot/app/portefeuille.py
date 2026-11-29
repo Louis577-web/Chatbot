@@ -19,7 +19,8 @@ from sqlalchemy.engine import Engine
 
 from .calendrier import Calendrier, CalendrierNonVerifie
 from .db import operations
-from .temps import iso_utc, vers_casa
+from .temps import iso_utc
+from .marche import DEVISE
 
 DELAI_REGLEMENT_SEANCES = 3
 TYPES_AUTORISES = {"DEPOT", "RETRAIT", "ACHAT", "VENTE", "DIVIDENDE", "FRAIS", "DROITS_GARDE", "CORRECTION"}
@@ -115,10 +116,10 @@ class Portefeuille:
             raise OperationRefusee("Seules les actions de la Bourse de Casablanca sont autorisées.")
         self._verifier_qte_prix(quantite, prix, frais)
         cout = round(quantite * prix + frais, 2)
-        dispo = self.cash_disponible(vers_casa(quand).date())
+        dispo = self.cash_disponible(self.cal.local(quand).date())
         if cout > dispo:
             raise OperationRefusee(
-                f"Achat refusé : coût {cout:.2f} MAD > cash disponible {dispo:.2f} MAD "
+                f"Achat refusé : coût {cout:.2f} {DEVISE} > cash disponible {dispo:.2f} {DEVISE} "
                 "(pas de crédit ; le cash des ventes non réglées n'est pas utilisable).")
         return self._ajouter(quand, type="ACHAT", ticker=ticker, quantite=quantite, prix=prix,
                              frais=round(frais, 2), impots=0, montant=-cout, raison=raison, source=source,
@@ -135,9 +136,9 @@ class Portefeuille:
         if quantite > detenu.quantite:
             raise OperationRefusee(
                 f"Vente refusée : {quantite} {ticker} demandées, {detenu.quantite} détenues.")
-        jour = vers_casa(quand).date()
+        jour = self.cal.local(quand).date()
         try:
-            reglement = self.cal.ajouter_seances(jour, DELAI_REGLEMENT_SEANCES)
+            reglement = self.cal.ajouter_seances(jour, self.cal.delai_reglement)
         except CalendrierNonVerifie as e:
             raise OperationRefusee(f"Date de règlement incalculable : {e}") from e
         net = round(quantite * prix - frais - impots, 2)

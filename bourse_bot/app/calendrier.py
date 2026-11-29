@@ -5,7 +5,8 @@ Principe de prudence : une année non vérifiée lève CalendrierNonVerifie
 """
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import date, datetime, time, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 
 class CalendrierNonVerifie(Exception):
@@ -21,6 +22,21 @@ class Calendrier:
                 d = j["date"] if isinstance(j["date"], date) else date.fromisoformat(str(j["date"]))
                 self._feries[d] = j
         self.horaires = data.get("horaires_normaux", {})
+        self.tz = ZoneInfo(data.get("fuseau", "Africa/Casablanca"))
+        rm = data.get("regles_marche") or {}
+        self.seuil_variation_pct = float(rm.get("seuil_variation_prudent_pct", 6.0))
+        self.delai_reglement = int(rm.get("reglement_livraison_seances", 3))
+        self.decimales_prix = int(rm.get("decimales_prix", 2))
+
+    # --- heures du marché (le jour de séance se juge dans le fuseau de la Bourse) ---
+    def local(self, dt: datetime) -> datetime:
+        if dt.tzinfo is None:
+            raise ValueError("Heure sans fuseau refusée.")
+        return dt.astimezone(self.tz)
+
+    def heure_vers_utc(self, jour: date, hhmm: str) -> datetime:
+        h, m = (int(x) for x in hhmm.split(":"))
+        return datetime.combine(jour, time(h, m), tzinfo=self.tz).astimezone(timezone.utc)
 
     # --- vérifications -------------------------------------------------
     def annee_verifiee(self, annee: int) -> bool:

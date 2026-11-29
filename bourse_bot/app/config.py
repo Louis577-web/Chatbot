@@ -6,8 +6,10 @@ from pathlib import Path
 import yaml
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-CHEMIN_REGLES = BASE_DIR / "config" / "regles.yaml"
-CHEMIN_CALENDRIER = BASE_DIR / "config" / "calendrier_bvc.yaml"
+from .marche import MARCHE, MARCHES
+
+CHEMIN_REGLES = BASE_DIR / "config" / MARCHES[MARCHE]["regles"]
+CHEMIN_CALENDRIER = BASE_DIR / "config" / MARCHES[MARCHE]["calendrier"]
 
 
 class ErreurConfig(Exception):
@@ -32,8 +34,8 @@ def charger_regles(chemin: Path | str | None = None) -> dict:
     for section, cle in _CLES_OBLIGATOIRES:
         if regles.get(section, {}).get(cle) is None:
             raise ErreurConfig(f"Règle manquante : {section}.{cle}")
-    if regles.get("marche", {}).get("bourse") != "BVC":
-        raise ErreurConfig("Seule la Bourse de Casablanca (BVC) est autorisée.")
+    if regles.get("marche", {}).get("bourse") != MARCHE:
+        raise ErreurConfig(f"Ce fichier de règles n'est pas celui du marché actif ({MARCHE}).")
     return regles
 
 

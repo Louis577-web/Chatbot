@@ -19,6 +19,7 @@ from datetime import date
 from ..data.bvc import Barre
 from ..frais import frais_ordre
 from ..indicateurs import croisement_haussier
+from ..marche import DEVISE
 
 TROP_PEU_DE_TRADES = 30
 
@@ -41,10 +42,14 @@ class Params:
     slippage_pct: float
     taux_impot_pct: float
     frais_cfg: dict = field(hash=False, compare=False, default_factory=dict)
+    delai_reglement: int = 3
+    frais_fixes_an: float = 0.0              # tenue de compte (HT), étalée sur l'année
+    conservation_pct_trimestre: float = 0.0  # droits de garde (HT) sur la valeur des titres
 
     @property
     def nom(self) -> str:
-        return f"MM{self.n_mm} · {self.jeu} · minimum {self.min_courtage:.0f} MAD/ordre"
+        return (f"MM{self.n_mm} · {self.jeu} · courtage {self.frais_cfg.get('courtage_pct_ht')} % · "
+                f"minimum {self.min_courtage:.0f} {DEVISE}/ordre")
 
 
 @dataclass
@@ -78,6 +83,7 @@ class ResultatBacktest:
     courbe: list[tuple[date, float]]
     refus: dict[str, int]
     ouverts: int
+    frais_compte: float = 0.0
 
     def metriques(self) -> dict:
         t = [x for x in self.trades if x.sortie]
@@ -101,6 +107,7 @@ class ResultatBacktest:
             "rendement_annualise_pct": round(((final / self.params.capital) ** (1 / annees) - 1) * 100, 2),
             "frais_total": round(sum(x.frais_achat + x.frais_vente for x in t), 2),
             "impots_total": round(sum(x.impot for x in t), 2), "valeur_finale": round(final, 2),
+            "frais_compte_total": self.frais_compte,
             "positions_ouvertes_fin": self.ouverts, "achats_refuses": dict(self.refus),
         }
 
@@ -133,6 +140,7 @@ def simuler(barres: dict[str, list[Barre]], secteurs: dict[str, str], p: Params,
     refus: dict[str, int] = {}
     dernier_cours: dict[str, float] = {}
     i0 = next((i for i, d in enumerate(seances) if d >= debut), len(seances))
+    frais_compte = [0.0]
 
     def frais(m):
         return frais_ordre(m, p.frais_cfg, p.min_courtage)["total"]
@@ -152,7 +160,7 @@ def simuler(barres: dict[str, list[Barre]], secteurs: dict[str, str], p: Params,
         plus_value = brut - fv - tr.cout
         tr.sortie, tr.prix_sortie, tr.frais_vente, tr.motif = seances[i], prix, fv, motif
         tr.impot = round(max(0.0, plus_value) * p.taux_impot_pct / 100, 2)
-        a_regler.append((i + 3, brut - fv - tr.impot))            # cash disponible à J+3
+        a_regler.append((i + p.delai_reglement, brut - fv - tr.impot))   # cash disponible à J+delai
         trades.append(tr)
         sortie_prevue.discard(t)
 
@@ -223,10 +231,18 @@ def simuler(barres: dict[str, list[Barre]], secteurs: dict[str, str], p: Params,
             if croise:
                 entrees_prevues.append(t)
 
+        # frais fixes du compte (TVA incluse), répartis sur ~252 séances par an
+        tva = 1 + p.frais_cfg.get("tva_pct", 0) / 100
+        titres = sum(tr.quantite * dernier_cours.get(t, tr.prix_entree) for t, tr in positions.items())
+        frais_jour = (p.frais_fixes_an / 252 + titres * p.conservation_pct_trimestre / 100 / 63) * tva
+        cash -= frais_jour
+        frais_compte[0] += frais_jour
         courbe.append((d, round(valeur(), 2)))
 
-    return ResultatBacktest(p, seances[i0] if i0 < len(seances) else debut, seances[-1], trades, courbe,
-                            refus, len(positions))
+    r = ResultatBacktest(p, seances[i0] if i0 < len(seances) else debut, seances[-1], trades, courbe,
+                         refus, len(positions))
+    r.frais_compte = round(frais_compte[0], 2)
+    return r
 
 
 # ---------------------------------------------------------------------------
@@ -249,25 +265,33 @@ def alertes(m_is: dict, m_oos: dict, rend_masi_oos: float | None) -> list[str]:
 
 
 # ---------------------------------------------------------------------------
-HYPOTHESES = [
-    "Cours AJUSTÉS officiels (dividendes et opérations sur capital), source Bourse de Casablanca.",
-    "Signal à la clôture, achat à l'ouverture du lendemain, slippage appliqué à l'achat et à la vente.",
-    "Stop et objectif touchés le même jour : on suppose le stop (cas le pire). Gap sous le stop : vente à l'ouverture.",
-    "Frais = ESTIMATIONS (courtage 0,6 % HT, Bourse 0,1 % HT, règlement-livraison 0,2 % HT, TVA 10 % sur le tout).",
-    "Impôt 15 % sur chaque trade gagnant, sans compensation des pertes (prudent).",
-    "Cash d'une vente utilisable à J+3. Pas de crédit, pas de vente à découvert.",
-    "Taille : 1 % de risque, plafonds 20 % par valeur, 40 % par secteur, 5 % du volume moyen 20 séances.",
-    "Jours sans cours dans la source : aucune opération possible (on ne comble pas les trous).",
-    "Référence : MASI Rentabilité Net (dividendes réinvestis nets d'impôt), valeurs hebdomadaires officielles.",
-]
+def hypotheses(regles: dict, source_indice: str) -> list[str]:
+    f = regles["frais"]
+    return [
+        "Cours de la source indiquée ci-dessus. Les jours sans cours ne permettent aucune opération (pas de trou comblé).",
+        "Signal à la clôture, achat à l'ouverture du lendemain ; slippage de "
+        f"{regles.get('lab', {}).get('slippage_pct', 0.5)} % à l'achat et à la vente (estimation).",
+        "Stop et objectif touchés le même jour : on suppose le stop (cas le pire). Gap sous le stop : vente à l'ouverture.",
+        f"Frais par ordre ({'vérifiés' if f.get('verifie') else 'ESTIMATIONS'}) : courtage {f['courtage_pct_ht']} % HT, "
+        f"Bourse {f['commission_bourse_pct_ht']} % HT, règlement-livraison {f['reglement_livraison_pct_ht']} % HT, "
+        f"TVA {f['tva_pct']} %. Frais fixes : tenue de compte {f.get('tenue_compte_an_ht', 0)} HT/an, "
+        f"conservation {f.get('conservation_pct_trimestre_ht', 0)} % HT/trimestre, déduits chaque jour.",
+        f"Impôt de {regles['fiscalite']['plus_values_actions_cotees_pct']} % sur chaque trade gagnant, sans compensation des pertes (prudent).",
+        "Cash d'une vente utilisable après le règlement-livraison du marché. Pas de crédit, pas de vente à découvert.",
+        "Taille : risque par trade, plafonds par valeur et par secteur, part maximale du volume moyen (voir règles).",
+        f"Référence : {source_indice}.",
+    ]
 
 
-def construire_params(regles: dict) -> list[Params]:
+def construire_params(regles: dict, delai_reglement: int = 3) -> list[Params]:
     lab = regles.get("lab", {})
     res = []
+    courtages = lab.get("courtages_a_tester_pct") or [None]
     for jeu, s in regles["sorties_a_tester"].items():
         for n in regles["entree"]["moyennes_a_tester_jours"]:
             for mini in lab.get("minimums_courtage_a_tester_mad", [0, 20, 50]):
+              for taux in courtages:
+                frais_cfg = dict(regles["frais"], **({"courtage_pct_ht": taux} if taux is not None else {}))
                 res.append(Params(
                     n_mm=n, jeu=jeu, objectif_pct=s.get("objectif_gain_pct"), stop_pct=abs(s["stop_pct"]),
                     duree_max_jours=s["duree_max_semaines"] * 7, sortie_sous_mm=bool(s.get("sortie_si_cours_sous_moyenne")),
@@ -279,7 +303,9 @@ def construire_params(regles: dict) -> list[Params]:
                     prix_max=regles["filtres"]["prix_max_par_action_mad"],
                     slippage_pct=lab.get("slippage_pct", 0.5),
                     taux_impot_pct=regles["fiscalite"]["plus_values_actions_cotees_pct"],
-                    frais_cfg=regles["frais"]))
+                    frais_cfg=frais_cfg, delai_reglement=delai_reglement,
+                    frais_fixes_an=regles["frais"].get("tenue_compte_an_ht", 0) or 0,
+                    conservation_pct_trimestre=regles["frais"].get("conservation_pct_trimestre_ht", 0) or 0))
     return res
 
 

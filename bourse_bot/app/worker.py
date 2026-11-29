@@ -11,7 +11,7 @@ import time
 
 from .calendrier import Calendrier
 from .config import charger_calendrier, charger_regles
-from .data.bvc import ClientBVC
+from .data.fabrique import client_marche
 from .db import battre, creer_moteur, journaliser
 from .orchestre import Etat, cycle
 from .telegram import Telegram
@@ -31,7 +31,8 @@ def _stop(*_):
 def main() -> None:
     signal.signal(signal.SIGTERM, _stop)
     signal.signal(signal.SIGINT, _stop)
-    moteur, client, tg, etat = creer_moteur(), ClientBVC(), Telegram.depuis_env(), Etat()
+    moteur = creer_moteur()
+    client, tg, etat = client_marche(moteur), Telegram.depuis_env(), Etat()
     log.info("Worker démarré. Telegram %s.", "configuré" if tg else "NON configuré")
     while not _arret:
         maintenant = maintenant_utc()

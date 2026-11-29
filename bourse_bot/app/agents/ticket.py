@@ -22,9 +22,10 @@ from ..db import barres, confirmations, journaliser, propositions, signaux, tick
 from ..frais import frais_ordre
 from ..mode import MENTION_PAPER
 from ..portefeuille import OperationRefusee, Portefeuille
-from ..temps import heure_casa_vers_utc, iso_utc, vers_casa
+from ..temps import iso_utc
 from .. import vues
 from .shield import Proposition, controler, systeme_suspendu
+from ..marche import DEVISE
 
 NOM = "ticket"
 STATUTS_FINAUX = {"EXECUTE", "PARTIEL", "NON_EXECUTE", "ANNULE", "EXPIRE"}
@@ -71,9 +72,9 @@ def creer_propositions_achat(ctx: Contexte, seance: date, quand: datetime) -> li
         if t in ctx.pf.positions():
             continue
         cours = ss[0]["cours"]
-        limite = round(cours * (1 + ctx.regles["tickets"]["marge_prix_limite_pct"] / 100), 2)
-        stop = round(limite * (1 + jeu["stop_pct"] / 100), 2)
-        objectif = round(limite * (1 + jeu["objectif_gain_pct"] / 100), 2) if jeu.get("objectif_gain_pct") else None
+        limite = round(cours * (1 + ctx.regles["tickets"]["marge_prix_limite_pct"] / 100), ctx.cal.decimales_prix)
+        stop = round(limite * (1 + jeu["stop_pct"] / 100), ctx.cal.decimales_prix)
+        objectif = round(limite * (1 + jeu["objectif_gain_pct"] / 100), ctx.cal.decimales_prix) if jeu.get("objectif_gain_pct") else None
         q = _taille_avec_frais(ctx, limite, stop)
         regle = " + ".join(sorted(s["regle"] for s in ss)) + f" · sortie {ctx.regles['tickets']['jeu_de_sortie_actif']}"
         raison = ss[0]["raison"].split(" BLOQUÉ")[0]
@@ -108,7 +109,7 @@ def _enregistrer_proposition(ctx: Contexte, prop: Proposition, objectif, raison:
     else:
         v = controler(ctx.moteur, ctx.regles, ctx.cal, ctx.pf, prop, quand, ctx.mode)
         verdict_ok, controles, rm, rp, rg = v.ok, v.controles, v.risque_mad, v.risque_pct, v.risque_gap_mad
-    expire = heure_casa_vers_utc(prop.seance_visee, ctx.regles["approbation"]["expiration_heure"])
+    expire = ctx.cal.heure_vers_utc(prop.seance_visee, ctx.regles["approbation"]["expiration_heure"])
     statut = statut_force or ("EN_ATTENTE" if verdict_ok else "BLOQUEE")
     with ctx.moteur.begin() as c:
         r = c.execute(insert(propositions).values(
@@ -119,7 +120,7 @@ def _enregistrer_proposition(ctx: Contexte, prop: Proposition, objectif, raison:
             risque_mad=rm, risque_pct=rp, risque_gap_mad=rg))
         pid = r.inserted_primary_key[0]
     journaliser(ctx.moteur, quand, NOM, "proposition",
-                f"Proposition #{pid} : {prop.sens} {prop.quantite} {prop.ticker} à {prop.prix_limite} MAD "
+                f"Proposition #{pid} : {prop.sens} {prop.quantite} {prop.ticker} à {prop.prix_limite} {DEVISE} "
                 f"pour le {prop.seance_visee:%d/%m/%Y} — {statut}.", ticker=prop.ticker)
     return pid
 
@@ -162,7 +163,7 @@ def _creer_ticket(ctx: Contexte, p: dict, quand: datetime) -> int:
     montant = p["quantite"] * p["prix_limite"]
     frais = frais_ordre(montant, ctx.regles["frais"])
     total = montant + frais["total"] if p["sens"] == "ACHAT" else montant - frais["total"]
-    fin_seance = heure_casa_vers_utc(p["seance_visee"], ctx.cal.horaires_du_jour(p["seance_visee"])["cloture"])
+    fin_seance = ctx.cal.heure_vers_utc(p["seance_visee"], ctx.cal.horaires_du_jour(p["seance_visee"])["cloture"])
     entete = f"⚠️ {MENTION_PAPER} ⚠️\n" if ctx.mode == "PAPER" else ""
     lignes = [
         f"{entete}TICKET D'ORDRE — à saisir dans BK Bourse",
@@ -170,12 +171,12 @@ def _creer_ticket(ctx: Contexte, p: dict, quand: datetime) -> int:
         f"Sens : {p['sens']}",
         f"Quantité : {p['quantite']} action(s)",
         f"Type d'ordre : {ctx.regles['tickets']['type_ordre']}",
-        f"Prix limite : {p['prix_limite']:.2f} MAD",
+        f"Prix limite : {p['prix_limite']:.2f} {DEVISE}",
         f"Validité : {ctx.regles['tickets']['validite']} — séance du {p['seance_visee']:%d/%m/%Y} uniquement",
     ]
     if p.get("stop"):
-        lignes.append(f"Stop prévu (surveillé par le bot, pas un ordre) : {p['stop']:.2f} MAD")
-    lignes += [f"Montant total estimé frais compris : {total:.2f} MAD (frais estimés {frais['total']:.2f} MAD"
+        lignes.append(f"Stop prévu (surveillé par le bot, pas un ordre) : {p['stop']:.2f} {DEVISE}")
+    lignes += [f"Montant total estimé frais compris : {total:.2f} {DEVISE} (frais estimés {frais['total']:.2f} {DEVISE}"
                + (", ESTIMATION" if frais["estimation"] else "") + ")",
                f"Raison : {p['raison']}"]
     with ctx.moteur.begin() as c:
@@ -217,7 +218,7 @@ def confirmer(ctx: Contexte, tid: int, statut: str, quantite: int, prix: float |
             raise ConfirmationRefusee(f"Prix {prix} à plus de 10 % de la limite {t['prix_limite']} : aberrant.")
         frais_reels = frais if frais is not None else frais_ordre(quantite * prix, ctx.regles["frais"])["total"]
         if frais_reels < 0 or frais_reels > quantite * prix * 0.05 + 100:
-            raise ConfirmationRefusee(f"Frais {frais_reels} MAD aberrants.")
+            raise ConfirmationRefusee(f"Frais {frais_reels} {DEVISE} aberrants.")
         raison = f"Ticket #{tid} ({statut.lower()}) — {source}"
         try:
             if t["sens"] == "ACHAT":
@@ -235,7 +236,7 @@ def confirmer(ctx: Contexte, tid: int, statut: str, quantite: int, prix: float |
                                                source=source, operation_id=op_id))
         c.execute(update(tickets).where(tickets.c.id == tid).values(
             statut=statut, quantite_executee=quantite if op_id else 0))
-    msg = f"Ticket #{tid} {t['sens']} {t['ticker']} : {statut}" + (f", {quantite} à {prix} MAD." if op_id else ".")
+    msg = f"Ticket #{tid} {t['sens']} {t['ticker']} : {statut}" + (f", {quantite} à {prix} {DEVISE}." if op_id else ".")
     journaliser(ctx.moteur, quand, NOM, "execution", msg, ticker=t["ticker"])
     return msg
 
@@ -307,9 +308,9 @@ def verifier_stops(ctx: Contexte, cours: dict[str, float], quand: datetime) -> l
     du plan que j'ai approuvé). Renvoie les alertes urgentes."""
     alertes = []
     try:
-        seance = ctx.cal.seance_suivante(vers_casa(quand).date()) if vers_casa(quand).strftime("%H:%M") >= \
-            ctx.cal.horaires_du_jour(vers_casa(quand).date())["cloture"] or not ctx.cal.est_jour_de_seance(vers_casa(quand).date()) \
-            else vers_casa(quand).date()
+        seance = ctx.cal.seance_suivante(ctx.cal.local(quand).date()) if ctx.cal.local(quand).strftime("%H:%M") >= \
+            ctx.cal.horaires_du_jour(ctx.cal.local(quand).date())["cloture"] or not ctx.cal.est_jour_de_seance(ctx.cal.local(quand).date()) \
+            else ctx.cal.local(quand).date()
     except Exception as e:  # calendrier inconnu : on alerte quand même
         seance, _ = None, e
     for t, plan in plans_positions(ctx).items():
@@ -317,21 +318,21 @@ def verifier_stops(ctx: Contexte, cours: dict[str, float], quand: datetime) -> l
         if c is None or plan["stop"] is None or c > plan["stop"]:
             continue
         pos = ctx.pf.positions()[t]
-        alerte = (f"🚨 STOP TOUCHÉ sur {ctx.nom(t)} ({t}) : cours {c} MAD ≤ stop {plan['stop']} MAD. "
+        alerte = (f"🚨 STOP TOUCHÉ sur {ctx.nom(t)} ({t}) : cours {c} {DEVISE} ≤ stop {plan['stop']} {DEVISE}. "
                   f"Vends {pos.quantite} action(s) MAINTENANT.")
         if seance is not None:
             with ctx.moteur.connect() as cx:
                 deja = cx.execute(select(tickets.c.id).where(tickets.c.ticker == t, tickets.c.sens == "VENTE",
                                                              tickets.c.statut == "A_SAISIR")).first()
             if not deja:
-                limite = round(c * 0.99, 2)    # légèrement sous le cours pour être exécuté
+                limite = round(c * 0.99, ctx.cal.decimales_prix)    # légèrement sous le cours pour être exécuté
                 prop = Proposition(t, "VENTE", pos.quantite, limite, None, seance, "stop")
-                pid = _enregistrer_proposition(ctx, prop, None, f"Stop {plan['stop']} MAD touché (cours {c} MAD)",
+                pid = _enregistrer_proposition(ctx, prop, None, f"Stop {plan['stop']} {DEVISE} touché (cours {c} {DEVISE})",
                                                quand, statut_force="APPROUVEE")
                 with ctx.moteur.connect() as cx:
                     p = dict(cx.execute(select(propositions).where(propositions.c.id == pid)).mappings().first())
                 tid = _creer_ticket(ctx, p, quand)
-                alerte += f" Ticket de vente #{tid} prêt (limite {limite} MAD)."
+                alerte += f" Ticket de vente #{tid} prêt (limite {limite} {DEVISE})."
         alertes.append(alerte)
         journaliser(ctx.moteur, quand, NOM, "stop", alerte, ticker=t)
     return alertes
@@ -352,11 +353,11 @@ def propositions_sortie(ctx: Contexte, seance: date, quand: datetime) -> list[in
             continue
         motif = None
         if plan["objectif"] and b["plus_haut"] is not None and b["plus_haut"] >= plan["objectif"]:
-            motif = f"objectif {plan['objectif']} MAD atteint (plus haut du jour {b['plus_haut']} MAD)"
+            motif = f"objectif {plan['objectif']} {DEVISE} atteint (plus haut du jour {b['plus_haut']} {DEVISE})"
         elif (seance - plan["entree"]).days >= jeu["duree_max_semaines"] * 7:
             motif = f"durée maximale de {jeu['duree_max_semaines']} semaines atteinte"
         if motif:
             pos = ctx.pf.positions()[t]
-            prop = Proposition(t, "VENTE", pos.quantite, round(b["cloture"] * 0.99, 2), None, suivante, "sortie")
+            prop = Proposition(t, "VENTE", pos.quantite, round(b["cloture"] * 0.99, ctx.cal.decimales_prix), None, suivante, "sortie")
             ids.append(_enregistrer_proposition(ctx, prop, None, f"Vente proposée : {motif}.", quand))
     return ids

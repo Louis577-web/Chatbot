@@ -13,6 +13,7 @@ from ..db import journal, propositions, revues, signaux
 from ..portefeuille import Portefeuille
 from ..temps import iso_utc
 from .. import vues
+from ..marche import DEVISE
 
 NOM = "journal"
 
@@ -30,7 +31,7 @@ def rediger_revue(moteur: Engine, cal: Calendrier, pf: Portefeuille, lundi: date
     p = vues.pnl(courbe)
     statuts = Counter(x["statut"] for x in props)
     raisons = Counter(b["message"].split(" : ")[0][:60] for b in blocs)
-    def mad(v): return "—" if v is None else f"{v:+.2f} MAD"
+    def mad(v): return "—" if v is None else f"{v:+.2f} {DEVISE}"
     lignes = [
         f"REVUE DE LA SEMAINE du {lundi:%d/%m/%Y} au {vendredi:%d/%m/%Y} (mode PAPER)",
         f"• Résultat de la semaine : {mad(p['semaine_net'])} net ({mad(p['semaine_brut'])} brut). Total depuis le début : {mad(p['total_net'])} net.",

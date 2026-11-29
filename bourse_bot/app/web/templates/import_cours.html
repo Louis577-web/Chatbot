@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block titre %}Import des cours — Assistant BVC{% endblock %}
+{% block contenu %}
+{% if msg %}<p class="carte" role="status"><b>{{ msg }}</b></p>{% endif %}
+<section class="carte">
+  <h1>Import des cours ({{ nom_marche }})</h1>
+  <p>Le bot ne va jamais chercher les cours lui-même : <b>c'est toi qui exportes</b> le fichier depuis un site qui l'autorise
+     (par exemple le bouton d'export de Richbourse, pour ton usage personnel) puis tu le déposes ici.
+     Chaque soir de séance : les cours du jour. Une seule fois : l'historique pour Lab.</p>
+  {% if erreur %}<p class="rouge"><b>Refusé : {{ erreur }}</b></p>{% endif %}
+  {% if apercu %}
+    <h2>Aperçu avant validation</h2>
+    <p>{{ apercu.barres|length }} cours · {{ apercu.tickers|length }} valeur(s) · {{ apercu.indices|length }} valeur(s) d'indice
+       {% if apercu.periode %}· du {{ apercu.periode[0].strftime('%d/%m/%Y') }} au {{ apercu.periode[1].strftime('%d/%m/%Y') }}{% endif %}</p>
+    <p><small>Valeurs : {{ apercu.tickers|join(', ') }}</small></p>
+    {% if inconnus %}<p>Hors de ta liste surveillée (enregistrées quand même) : {{ inconnus|join(', ') }}</p>{% endif %}
+    {% if apercu.alertes %}<div class="rapprochement ecart">⚠️ {{ apercu.alertes|length }} variation(s) impossible(s) détectée(s) —
+      Lab écartera ces valeurs :<ul>{% for a in apercu.alertes[:10] %}<li>{{ a }}</li>{% endfor %}</ul></div>{% endif %}
+    <form method="post" action="/import-cours/confirmer"><input type="hidden" name="csrf" value="{{ jeton(request) }}">
+      <button>Valider l'import</button> <a href="/import-cours">Annuler</a></form>
+  {% endif %}
+  <form method="post" action="/import-cours/apercu" enctype="multipart/form-data" class="filtres">
+    <input type="hidden" name="csrf" value="{{ jeton(request) }}">
+    <label>Fichier CSV <input type="file" name="fichier" accept=".csv,.txt" required></label>
+    <label>Origine des données <input name="origine" placeholder="ex. Richbourse" required></label>
+    <button>Voir l'aperçu</button>
+  </form>
+  <h2>Format attendu (provisoire, sera adapté à ton premier vrai export)</h2>
+  <pre>date;ticker;ouverture;plus_haut;plus_bas;cloture;volume_titres
+2026-11-27;AAAA;1000;1010;990;1005;1234    (valeurs FICTIVES)
+2026-11-27;BRVMC;;;;400,00;            (valeurs FICTIVES)</pre>
+</section>
+{% endblock %}

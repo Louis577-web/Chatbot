@@ -22,6 +22,13 @@ horaires_veille_fetes:               # appliqués seulement si un avis BRVM le p
 horaires_ramadan:
   periodes: []
 
+indice_reference: BRVMC        # BRVM Composite (indice de prix : dividendes NON inclus)
+
+regles_marche:
+  seuil_variation_prudent_pct: 7.5     # seuil officiel ±7,5 % par séance
+  reglement_livraison_seances: 2      # J+2 (instruction BRVM n°03/2025)
+  decimales_prix: 0                   # prix en FCFA entiers (pas de cotation exact à confirmer)
+
 annees:
   2026:
     verifie: true

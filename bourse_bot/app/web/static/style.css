@@ -76,3 +76,4 @@ textarea { width: 100%; font: .85rem/1.4 ui-monospace, monospace; background: va
            border: 1px solid var(--bord); border-radius: 6px; padding: 8px; margin: 8px 0; }
 .diff .ajout { color: var(--vert); } .diff .retrait { color: var(--rouge); }
 .prop.statut-bloquee, .prop.statut-expiree, .prop.statut-refusee { opacity: .7; }
+.bandeau .marche { font-size: .85rem; letter-spacing: .15em; opacity: .9; }

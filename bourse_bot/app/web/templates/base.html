@@ -9,11 +9,13 @@
 </head>
 <body>
 <header class="bandeau mode-{{ mode|lower }}">
+  <div class="marche">{{ nom_marche }}</div>
   <div class="mode">MODE {{ "RÉEL" if mode == "REEL" else "PAPER" }}</div>
   <div class="sous-mode">{% if mode == "PAPER" %}Portefeuille fictif — aucun ordre réel. Tickets marqués « {{ mention_paper }} ».{% else %}Suivi de ton vrai compte titres.{% endif %}</div>
 </header>
 <nav>
   <a href="/" class="{{ 'actif' if page == 'vue_ensemble' }}">Vue d'ensemble</a>
+  {% if import_manuel %}<a href="/import-cours" class="{{ 'actif' if page == 'import_cours' }}">Import des cours</a>{% endif %}
   <a href="/signaux" class="{{ 'actif' if page == 'signaux' }}">Signaux</a>
   <a href="/operations" class="{{ 'actif' if page == 'operations' }}">Historique</a>
   <a href="/journal" class="{{ 'actif' if page == 'journal' }}">Journal</a>

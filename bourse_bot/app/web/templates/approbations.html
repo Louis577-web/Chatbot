@@ -41,8 +41,8 @@
         <option value="EXECUTE">Exécuté</option><option value="PARTIEL">Partiellement exécuté</option>
         <option value="NON_EXECUTE">Non exécuté</option><option value="ANNULE">Annulé</option></select></label>
       <label>Quantité réelle <input name="quantite" type="number" min="0" max="{{ t.quantite }}" value="{{ t.quantite }}"></label>
-      <label>Prix réel (MAD) <input name="prix" inputmode="decimal"></label>
-      <label>Frais réels (MAD, avis d'opéré) <input name="frais" inputmode="decimal"></label>
+      <label>Prix réel ({{ devise }}) <input name="prix" inputmode="decimal"></label>
+      <label>Frais réels ({{ devise }}, avis d'opéré) <input name="frais" inputmode="decimal"></label>
       <button>Confirmer</button>
     </form>
     {% elif t.statut == 'A_SAISIR' %}<p><small>Mode PAPER : le bot exécutera ce ticket fictif après la clôture, à partir des cours officiels.</small></p>{% endif %}

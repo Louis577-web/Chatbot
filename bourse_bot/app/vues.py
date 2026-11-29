@@ -163,9 +163,9 @@ def drawdown(valeurs: list[float | None]) -> dict:
     return {"max_pct": round(max_dd, 2), "actuel_pct": round(actuel, 2)}
 
 
-def comparaison_masi(moteur: Engine, debut: date) -> dict | None:
+def comparaison_masi(moteur: Engine, debut: date, code: str = "MASI") -> dict | None:
     with moteur.connect() as c:
-        rows = c.execute(select(indices).where(indices.c.code == "MASI", indices.c.seance >= debut)
+        rows = c.execute(select(indices).where(indices.c.code == code, indices.c.seance >= debut)
                          .order_by(indices.c.seance)).mappings().all()
     if len(rows) < 2:
         return {"disponible": False, "points": len(rows),

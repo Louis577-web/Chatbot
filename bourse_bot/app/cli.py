@@ -12,10 +12,11 @@ from sqlalchemy import select
 from .agents.scout import Scout
 from .calendrier import Calendrier
 from .config import charger_calendrier, charger_regles
-from .data.bvc import ClientBVC
+from .data.fabrique import client_marche
 from .db import battements, creer_moteur, signaux
 from .portefeuille import Portefeuille
 from .temps import affichage_casa, maintenant_utc
+from .marche import DEVISE
 
 
 def _contexte():
@@ -32,12 +33,12 @@ def init() -> None:
     else:
         pf.deposer(regles["capital"]["depart_mad"], maintenant_utc(),
                    raison="Capital de départ du portefeuille fictif", source="regles.yaml (capital.depart_mad)")
-        print(f"Portefeuille fictif créé avec {regles['capital']['depart_mad']} MAD.")
+        print(f"Portefeuille fictif créé avec {regles['capital']['depart_mad']} {DEVISE}.")
 
 
 def scout() -> None:
     regles, cal, moteur = _contexte()
-    r = Scout(moteur, regles, cal, ClientBVC()).executer()
+    r = Scout(moteur, regles, cal, client_marche(moteur)).executer()
     print(r.message)
     for s in r.signaux:
         print(f"  SIGNAL  {s['ticker']:4} {s['raison']}")
@@ -55,7 +56,7 @@ def etat() -> None:
         for s in c.execute(select(signaux).order_by(signaux.c.id.desc()).limit(20)).mappings():
             print(f"  {s['seance']} {s['ticker']:4} {s['statut']:6} {s['regle']}")
     pf = Portefeuille(moteur, cal, "PAPER")
-    print(f"Mode PAPER — cash {pf.cash_total():.2f} MAD, positions : {len(pf.positions())}")
+    print(f"Mode PAPER — cash {pf.cash_total():.2f} {DEVISE}, positions : {len(pf.positions())}")
     print("Heure :", affichage_casa(maintenant_utc()))
 
 

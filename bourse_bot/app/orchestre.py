@@ -59,7 +59,7 @@ def cycle(moteur: Engine, regles: dict, cal: Calendrier, client: ClientBVC, tg: 
             coord.poster(quand, f"🔴 Agent {a['agent']} en alerte", a["message"], "urgent",
                          cle=f"silence-{a['agent']}-{quand:%Y%m%d%H}")
 
-    local = vers_casa(quand)
+    local = cal.local(quand)
     try:
         jour_seance = cal.est_jour_de_seance(local.date())
     except CalendrierNonVerifie as e:
@@ -79,7 +79,12 @@ def cycle(moteur: Engine, regles: dict, cal: Calendrier, client: ClientBVC, tg: 
     h_jour = cal.horaires_du_jour(local.date())
     debut, fin = h_jour["ouverture"], h_jour["cloture"]
     en_seance = jour_seance and debut <= local.strftime("%H:%M") <= fin
-    if en_seance and ctx.pf.positions() and (etat.derniere_verif_stops is None
+    if en_seance and ctx.pf.positions() and not getattr(client, "temps_reel", True):
+        coord.poster(quand, "⚠️ Stops non surveillés en séance",
+                     "Mode import manuel : le bot ne voit pas les cours pendant la séance. Tes stops ne sont vérifiés "
+                     "qu'après l'import du soir. Place un ordre stop chez ta SGI si elle le permet.", "info",
+                     cle=f"stops-manuel-{local:%Y%m%d}")
+    elif en_seance and ctx.pf.positions() and (etat.derniere_verif_stops is None
                                              or quand - etat.derniere_verif_stops >= INTERVALLE_STOPS):
         etat.derniere_verif_stops = quand
         try:
@@ -99,10 +104,12 @@ def cycle(moteur: Engine, regles: dict, cal: Calendrier, client: ClientBVC, tg: 
         return
     if etat.derniere_tentative_scout and quand - etat.derniere_tentative_scout < timedelta(minutes=30):
         return
-    r = Scout(moteur, regles, cal, client).executer()
+    r = Scout(moteur, regles, cal, client, horloge=lambda: quand).executer()
     if r.statut in {"panne", "partiel"}:
         etat.derniere_tentative_scout = quand
-        coord.poster(quand, "🔴 Données du jour indisponibles", r.message, "urgent", cle=f"scout-{local:%Y%m%d}")
+        aide = "" if getattr(client, "temps_reel", True) else \
+            " 👉 Exporte les cours du jour et dépose le fichier sur le dashboard (page « Import des cours »)."
+        coord.poster(quand, "🔴 Données du jour indisponibles", r.message + aide, "urgent", cle=f"scout-{local:%Y%m%d}")
         return
     if r.statut not in {"termine", "deja_fait", "suspendu"}:
         return

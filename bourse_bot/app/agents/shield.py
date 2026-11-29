@@ -17,8 +17,9 @@ from ..calendrier import Calendrier, CalendrierNonVerifie
 from ..db import etat_systeme, journaliser, propositions, tickets
 from ..frais import frais_ordre
 from ..portefeuille import Portefeuille
-from ..temps import iso_utc, vers_casa
+from ..temps import iso_utc
 from .. import vues
+from ..marche import DEVISE
 
 NOM = "shield"
 KILL_SWITCH = "kill_switch"
@@ -81,7 +82,7 @@ def verifier_limites_pertes(moteur: Engine, regles: dict, cal: Calendrier, pf: P
                             quand: datetime) -> str | None:
     """Renvoie la raison si une limite est franchie (et active la suspension)."""
     lim = regles["limites_shield"]
-    aujourd_hui = vers_casa(quand).date()
+    aujourd_hui = cal.local(quand).date()
     ops = pf.operations()
     courbe = vues.courbe_valeur(moteur, ops, cal, aujourd_hui)
     raison = None
@@ -118,7 +119,7 @@ def controler(moteur: Engine, regles: dict, cal: Calendrier, pf: Portefeuille, p
     def ctrl(nom: str, ok: bool, detail: str):
         v.controles.append((nom, bool(ok), detail))
 
-    aujourd_hui = vers_casa(quand).date()
+    aujourd_hui = cal.local(quand).date()
     actions = {a["ticker"]: a for a in regles.get("actions_surveillees") or []}
     positions = pf.positions()
 
@@ -137,7 +138,7 @@ def controler(moteur: Engine, regles: dict, cal: Calendrier, pf: Portefeuille, p
     try:
         ouverte = cal.est_jour_de_seance(prop.seance_visee)
         prochaine = aujourd_hui if cal.est_jour_de_seance(aujourd_hui) and \
-            vers_casa(quand).strftime("%H:%M") < cal.horaires_du_jour(aujourd_hui)["cloture"] \
+            cal.local(quand).strftime("%H:%M") < cal.horaires_du_jour(aujourd_hui)["cloture"] \
             else cal.seance_suivante(aujourd_hui)
         ok_s = ouverte and prop.seance_visee in {prochaine, aujourd_hui} and prop.seance_visee >= aujourd_hui
         ctrl("Séance", ok_s, f"{prop.seance_visee:%d/%m/%Y} " + ("ouverte" if ok_s else
@@ -153,11 +154,11 @@ def controler(moteur: Engine, regles: dict, cal: Calendrier, pf: Portefeuille, p
         derniere_seance = None
     frais_ok = dc is not None and derniere_seance is not None and dc["seance"] >= derniere_seance
     ctrl("Donnée fraîche", frais_ok,
-         f"dernier cours {dc['cloture']} MAD du {dc['seance']:%d/%m/%Y}" if dc else "aucun cours connu")
+         f"dernier cours {dc['cloture']} {DEVISE} du {dc['seance']:%d/%m/%Y}" if dc else "aucun cours connu")
     if dc:
         ecart = abs(prop.prix_limite / dc["cloture"] - 1) * 100
-        ctrl("Prix cohérent", ecart <= SEUIL_GAP_PCT,
-             f"limite à {ecart:.1f} % du dernier cours (max {SEUIL_GAP_PCT} %)")
+        ctrl("Prix cohérent", ecart <= cal.seuil_variation_pct,
+             f"limite à {ecart:.1f} % du dernier cours (max {cal.seuil_variation_pct} %)")
 
     # ventes : uniquement ce qu'on détient
     if prop.sens == "VENTE":
@@ -167,7 +168,7 @@ def controler(moteur: Engine, regles: dict, cal: Calendrier, pf: Portefeuille, p
     else:
         ctrl("Valeur autorisée", prop.ticker in actions, "dans ma liste" if prop.ticker in actions else "hors de ma liste")
         ctrl("Prix maximum", prop.prix_limite <= regles["filtres"]["prix_max_par_action_mad"],
-             f"{prop.prix_limite} MAD (max {regles['filtres']['prix_max_par_action_mad']} MAD)")
+             f"{prop.prix_limite} {DEVISE} (max {regles['filtres']['prix_max_par_action_mad']} {DEVISE})")
         ctrl("Stop présent", prop.stop is not None and 0 < prop.stop < prop.prix_limite,
              f"stop {prop.stop}" if prop.stop else "AUCUN STOP")
         if ok_q and prop.stop and 0 < prop.stop < prop.prix_limite:
@@ -179,15 +180,15 @@ def controler(moteur: Engine, regles: dict, cal: Calendrier, pf: Portefeuille, p
             capital = pf.cash_total() + sum(positions[t].quantite * c for t, c in cours.items())
             v.risque_mad = round(prop.quantite * (prop.prix_limite - prop.stop) + f_achat + f_vente, 2)
             v.risque_pct = round(v.risque_mad / capital * 100, 2)
-            v.risque_gap_mad = round(prop.quantite * (prop.prix_limite - prop.stop * (1 - SEUIL_GAP_PCT / 100))
+            v.risque_gap_mad = round(prop.quantite * (prop.prix_limite - prop.stop * (1 - cal.seuil_variation_pct / 100))
                                      + f_achat + f_vente, 2)
             max_r = regles["risque"]["risque_par_trade_pct"]
             ctrl("Risque par trade", v.risque_pct <= max_r,
-                 f"{v.risque_mad} MAD = {v.risque_pct} % du capital (max {max_r} %) ; "
-                 f"si gap de {SEUIL_GAP_PCT:.0f} % sous le stop : {v.risque_gap_mad} MAD")
+                 f"{v.risque_mad} {DEVISE} = {v.risque_pct} % du capital (max {max_r} %) ; "
+                 f"si gap de {cal.seuil_variation_pct:g} % sous le stop : {v.risque_gap_mad} {DEVISE}")
             dispo = pf.cash_disponible(prop.seance_visee)
             ctrl("Cash disponible", montant + f_achat <= dispo,
-                 f"besoin {montant + f_achat:.2f} MAD, disponible {dispo:.2f} MAD (ventes non réglées exclues)")
+                 f"besoin {montant + f_achat:.2f} {DEVISE}, disponible {dispo:.2f} {DEVISE} (ventes non réglées exclues)")
             expo = (positions[prop.ticker].quantite * cours[prop.ticker] if prop.ticker in positions else 0) + montant
             lim = regles["limites_shield"]
             ctrl("Exposition par valeur", expo / capital * 100 <= lim["exposition_max_par_valeur_pct"],
@@ -200,7 +201,7 @@ def controler(moteur: Engine, regles: dict, cal: Calendrier, pf: Portefeuille, p
             vol = _volume_moyen(moteur, prop.ticker, regles["filtres"]["volume_moyen_jours"])
             plafond = vol * regles["filtres"]["part_max_du_volume_moyen_pct"] / 100
             ctrl("Liquidité", montant <= plafond,
-                 f"{montant:.0f} MAD pour un plafond de {plafond:.0f} MAD "
+                 f"{montant:.0f} {DEVISE} pour un plafond de {plafond:.0f} {DEVISE} "
                  f"({regles['filtres']['part_max_du_volume_moyen_pct']} % du volume moyen)")
         if mode == "REEL":
             ok_lab = prop.regle in (regles.get("regles_validees_par_lab") or [])

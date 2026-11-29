@@ -1,0 +1,117 @@
+# =====================================================================
+#  MES RÈGLES D'INVESTISSEMENT — BRVM (Abidjan) — montants en FCFA
+#  Toutes les décisions du bot (Scout, Shield, Ticket) lisent CE fichier.
+#  Les clés finissant par « _mad » contiennent des montants dans la DEVISE DU
+#  MARCHÉ (ici le FCFA) : leur nom est historique.
+#
+#  Statut : BROUILLON du 29/11/2026, repris de mes règles de Casablanca.
+#  ⚠️ Les montants marqués PROVISOIRE sont une conversion ESTIMÉE de mes
+#  chiffres en dirhams : ils restent à confirmer par moi.
+# =====================================================================
+
+mode:
+  actuel: PAPER
+
+capital:
+  depart_mad: 120000        # PROVISOIRE : ≈ 2 000 MAD convertis (taux estimé, non vérifié) — en FCFA
+  devise: FCFA
+
+marche:
+  bourse: BRVM
+  instruments_autorises: [action]
+  vente_a_decouvert: interdite
+  effet_de_levier: interdit
+
+# ---------------------------------------------------------------------
+#  Liste d'actions surveillées — À CHOISIR par moi dans la liste réelle
+#  (Phase 0 BRVM). Vide = Scout ne surveille rien.
+# ---------------------------------------------------------------------
+actions_surveillees: []
+
+filtres:
+  prix_max_par_action_mad: 18000     # PROVISOIRE : ≈ 300 MAD convertis — en FCFA
+  volume_moyen_jours: 20
+  part_max_du_volume_moyen_pct: 5
+  alerte_si_aucun_echange_seances: 3
+
+entree:
+  type: croisement_moyenne_mobile
+  moyennes_a_tester_jours: [20, 50]
+
+sorties_a_tester:
+  jeu_1_le_mien:
+    objectif_gain_pct: 10
+    stop_pct: -7
+    duree_max_semaines: 5
+  jeu_2_gain_double:
+    objectif_gain_pct: 12
+    stop_pct: -6
+    duree_max_semaines: 5
+  jeu_3_laisser_courir:
+    objectif_gain_pct: null
+    sortie_si_cours_sous_moyenne: true
+    stop_pct: -7
+    duree_max_semaines: 8
+
+risque:
+  risque_par_trade_pct: 1.0
+  stop_obligatoire: true
+
+limites_shield:
+  perte_max_jour_pct: -3
+  perte_max_semaine_pct: -5
+  pertes_consecutives_max: 3
+  exposition_max_par_valeur_pct: 20
+  exposition_max_par_secteur_pct: 40
+  redemarrage: accord_explicite_requis
+
+approbation:
+  expiration_heure: "09:00"          # heure d'Abidjan (UTC) = début de la pré-ouverture BRVM
+
+tickets:
+  jeu_de_sortie_actif: jeu_1_le_mien
+  type_ordre: "à cours limité"
+  validite: "jour"
+  marge_prix_limite_pct: 1.0
+  relance_stop_minutes: 30
+
+regles_validees_par_lab: []
+
+surveillance:
+  alerte_silence_agent_minutes: 10
+
+donnees:
+  age_max_cours_minutes_en_seance: 30
+  ecart_max_entre_sources_pct: 1.0
+
+# ---------------------------------------------------------------------
+#  Frais — grille de MA SGI (capture du 29/11/2026) + estimations
+#  On prend le PIRE cas des fourchettes tant que la SGI n'a pas confirmé mon taux.
+# ---------------------------------------------------------------------
+frais:
+  verifie: false
+  courtage_pct_ht: 1.0               # grille SGI : 0,2 % à 1 % HT — pire cas
+  courtage_minimum_mad_ht: 0         # grille SGI : aucun minimum par ordre
+  commission_bourse_pct_ht: 0.3      # ESTIMATION (source ancienne)
+  reglement_livraison_pct_ht: 0.1    # ESTIMATION (dépositaire, source ancienne)
+  tva_pct: 18                        # ESTIMATION (TVA Côte d'Ivoire, à vérifier)
+  tenue_compte_an_ht: 15625          # grille SGI : 5 000 à 15 625 FCFA HT — pire cas ; périodicité À CONFIRMER
+  conservation_pct_trimestre_ht: 0.125   # grille SGI : 0,025 % à 0,125 % HT par trimestre — pire cas
+
+lab:
+  slippage_pct: 1.0                  # ESTIMATION prudente : marché peu liquide, écarts achat/vente larges
+  minimums_courtage_a_tester_mad: [0]
+  courtages_a_tester_pct: [0.2, 1.0] # les deux bornes de la grille SGI
+  annees_historique: 3
+
+fiscalite:
+  plus_values_actions_cotees_pct: 5  # SOURCES EN DÉSACCORD (0 % ou 5 %) — pire cas retenu
+  dividendes_pct: 10                 # IRVM ≈ 10 % (ESTIMATION, selon le pays de la société)
+  verifie: non
+
+reglement_livraison:
+  delai_jours_ouvres: 2              # J+2 (instruction BRVM n°03/2025)
+
+horaires:
+  fichier_calendrier: config/calendrier_brvm.yaml
+  fuseau: Africa/Abidjan

@@ -19,6 +19,7 @@ from ..telegram import Telegram, TelegramIndisponible
 from ..temps import iso_utc, vers_casa
 from .. import vues
 from .ticket import Contexte, decider
+from ..marche import DEVISE
 
 NOM = "coordinateur"
 
@@ -69,10 +70,10 @@ class Coordinateur:
             attente = c.execute(select(propositions).where(propositions.c.statut == "EN_ATTENTE")).mappings().all()
         for p in attente:
             exp = vers_casa(datetime.fromisoformat(p["expire_le_utc"]))
-            texte = (f"{p['sens']} {p['quantite']} {self.ctx.nom(p['ticker'])} ({p['ticker']}) à {p['prix_limite']:.2f} MAD "
+            texte = (f"{p['sens']} {p['quantite']} {self.ctx.nom(p['ticker'])} ({p['ticker']}) à {p['prix_limite']:.2f} {DEVISE} "
                      f"(cours limité), séance du {p['seance_visee']:%d/%m/%Y}.\n"
-                     + (f"Stop : {p['stop']:.2f} MAD · Risque : {p['risque_mad']} MAD ({p['risque_pct']} %) · "
-                        f"si gap : {p['risque_gap_mad']} MAD\n" if p["stop"] else "")
+                     + (f"Stop : {p['stop']:.2f} {DEVISE} · Risque : {p['risque_mad']} {DEVISE} ({p['risque_pct']} %) · "
+                        f"si gap : {p['risque_gap_mad']} {DEVISE}\n" if p["stop"] else "")
                      + f"Raison : {p['raison']}\nShield : AUTORISÉ.\n"
                      + f"⚠️ Règle NON validée par Lab (mode PAPER, pour observer).\n"
                      + f"Sans réponse, la proposition expire le {exp:%d/%m à %H:%M}.")
@@ -87,15 +88,16 @@ class Coordinateur:
     def resume_soir(self, seance: date, quand: datetime, scout_message: str) -> str:
         m, ctx = self.ctx.moteur, self.ctx
         with m.connect() as c:
-            masi = c.execute(select(indices).where(indices.c.code == "MASI").order_by(indices.c.seance.desc()).limit(2)).mappings().all()
+            code = ctx.cal.data.get("indice_reference", "MASI")
+            masi = c.execute(select(indices).where(indices.c.code == code).order_by(indices.c.seance.desc()).limit(2)).mappings().all()
             blocs = c.execute(select(journal).where(journal.c.agent == "shield", journal.c.type == "blocage",
                                                     journal.c.horodatage_utc >= iso_utc(quand - timedelta(hours=20)))).mappings().all()
             attente = c.execute(select(propositions).where(propositions.c.statut == "EN_ATTENTE")).mappings().all()
         l = [f"📊 RÉSUMÉ DU {seance:%d/%m/%Y} — MODE {ctx.mode}"]
         if len(masi) == 2:
-            l.append(f"Marché : MASI {masi[0]['valeur']:,.2f} ({(masi[0]['valeur'] / masi[1]['valeur'] - 1) * 100:+.2f} %).".replace(",", " "))
+            l.append(f"Marché : {code} {masi[0]['valeur']:,.2f} ({(masi[0]['valeur'] / masi[1]['valeur'] - 1) * 100:+.2f} %).".replace(",", " "))
         elif masi:
-            l.append(f"Marché : MASI {masi[0]['valeur']:,.2f} (variation : historique insuffisant).".replace(",", " "))
+            l.append(f"Marché : {code} {masi[0]['valeur']:,.2f} (variation : historique insuffisant).".replace(",", " "))
         lignes_val = []
         for a in ctx.regles.get("actions_surveillees") or []:
             with m.connect() as c:
@@ -111,8 +113,8 @@ class Coordinateur:
         courbe = vues.courbe_valeur(m, ctx.pf.operations(), ctx.cal, seance)
         p = vues.pnl(courbe)
         solde = courbe[-1].valeur if courbe else None
-        l.append(f"Portefeuille : solde {solde if solde is not None else 'incalculable'} MAD, {len(pos)} position(s). "
-                 f"Jour {p['jour_net'] if p['jour_net'] is not None else '—'} MAD net, total {p['total_net'] if p['total_net'] is not None else '—'} MAD net.")
+        l.append(f"Portefeuille : solde {solde if solde is not None else 'incalculable'} {DEVISE}, {len(pos)} position(s). "
+                 f"Jour {p['jour_net'] if p['jour_net'] is not None else '—'} {DEVISE} net, total {p['total_net'] if p['total_net'] is not None else '—'} {DEVISE} net.")
         l.append(f"Shield a bloqué : {len(blocs)}" + (" — " + " | ".join(b["message"][:90] for b in blocs[:3]) if blocs else ""))
         if attente:
             l.append(f"Propositions pour demain : {len(attente)} (détail et boutons dans les messages suivants).")

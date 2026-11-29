@@ -20,7 +20,8 @@ from ..config import stop_le_plus_serre_pct
 from ..data.bvc import SOURCE_DELAI, SOURCE_NOM, ClientBVC, FormatInattendu, SourceIndisponible
 from ..db import barres, battre, executions, indices, iso_utc, journaliser, signaux
 from ..indicateurs import croisement_haussier, moyenne_mobile
-from ..temps import heure_casa_vers_utc, maintenant_utc, vers_casa
+from ..temps import maintenant_utc
+from ..marche import DEVISE
 
 NOM = "scout"
 # Seuils de variation officiels : ±10 % (continu), ±6 % (fixing). Le mode de cotation
@@ -47,7 +48,7 @@ class Scout:
     # ------------------------------------------------------------------
     def executer(self) -> Resultat:
         maintenant = self.horloge()
-        jour = vers_casa(maintenant).date()
+        jour = self.cal.local(maintenant).date()
 
         alerte_cal = self.cal.alerte_annee_suivante(jour)
         try:
@@ -66,7 +67,7 @@ class Scout:
             battre(self.moteur, maintenant, NOM, "vert", msg)
             return Resultat(jour, "repos", alertes=[alerte_cal] if alerte_cal else [], message=msg)
 
-        cloture_utc = heure_casa_vers_utc(jour, self.cal.horaires_du_jour(jour)["cloture"])
+        cloture_utc = self.cal.heure_vers_utc(jour, self.cal.horaires_du_jour(jour)["cloture"])
         if maintenant < cloture_utc + timedelta(minutes=MARGE_APRES_CLOTURE_MIN):
             msg = "Séance pas encore clôturée : Scout attend la clôture pour travailler sur des cours définitifs."
             battre(self.moteur, maintenant, NOM, "vert", msg)
@@ -169,7 +170,7 @@ class Scout:
 
         if derniere.cloture > f["prix_max_par_action_mad"]:
             journaliser(self.moteur, maintenant, NOM, "filtre",
-                        f"Cours {derniere.cloture} MAD > {f['prix_max_par_action_mad']} MAD : ignorée.", ticker=ticker)
+                        f"Cours {derniere.cloture} {DEVISE} > {f['prix_max_par_action_mad']} {DEVISE} : ignorée.", ticker=ticker)
             return
 
         # liquidité : volume moyen sur les N dernières séances (séance sans échange = 0)
@@ -183,11 +184,11 @@ class Scout:
         taille_max = capital * self.regles["risque"]["risque_par_trade_pct"] / stop_le_plus_serre_pct(self.regles)
         plafond = vol_moyen * f["part_max_du_volume_moyen_pct"] / 100
         if taille_max > plafond:
-            return bloquer(f"Liquidité insuffisante : achat prévu jusqu'à {taille_max:.0f} MAD, "
-                           f"plafond {plafond:.0f} MAD ({f['part_max_du_volume_moyen_pct']} % du volume moyen "
-                           f"{n_vol} séances de {vol_moyen:.0f} MAD).")
+            return bloquer(f"Liquidité insuffisante : achat prévu jusqu'à {taille_max:.0f} {DEVISE}, "
+                           f"plafond {plafond:.0f} {DEVISE} ({f['part_max_du_volume_moyen_pct']} % du volume moyen "
+                           f"{n_vol} séances de {vol_moyen:.0f} {DEVISE}).")
 
-        seuil_proche = (cd.variation_pct is not None and abs(cd.variation_pct) >= SEUIL_VARIATION_PRUDENT_PCT - 0.05)
+        seuil_proche = (cd.variation_pct is not None and abs(cd.variation_pct) >= self.cal.seuil_variation_pct - 0.05)
 
         try:
             seance_visee = self.cal.seance_suivante(jour)
@@ -222,8 +223,8 @@ class Scout:
             if seance_visee and self.cal.date_incertaine(seance_visee):
                 raisons_blocage.append("séance suivante proche d'une fête religieuse non confirmée")
             statut = "bloque" if raisons_blocage else "actif"
-            raison = (f"{ticker} clôture à {derniere.cloture:.2f} MAD le {jour:%d/%m/%Y}, au-dessus de sa "
-                      f"moyenne {n} jours ({mm:.2f} MAD) alors qu'elle était en dessous la veille.")
+            raison = (f"{ticker} clôture à {derniere.cloture:.2f} {DEVISE} le {jour:%d/%m/%Y}, au-dessus de sa "
+                      f"moyenne {n} jours ({mm:.2f} {DEVISE}) alors qu'elle était en dessous la veille.")
             if raisons_blocage:
                 raison += " BLOQUÉ : " + " ; ".join(raisons_blocage) + "."
             sig = dict(cree_le_utc=iso_utc(maintenant), ticker=ticker, regle=regle, seance=jour,
@@ -273,6 +274,8 @@ class Scout:
             idx = self.client.indices()
         except (SourceIndisponible, FormatInattendu) as e:
             journaliser(self.moteur, maintenant, NOM, "panne_donnees", f"Indice MASI indisponible : {e}")
+            return
+        if "MASI" not in idx:          # mode import manuel : les indices arrivent par l'import
             return
         self._upsert_ignorer(indices, [dict(code="MASI", seance=jour, valeur=idx["MASI"], source=SOURCE_NOM,
                                             recupere_le_utc=iso_utc(maintenant))])
