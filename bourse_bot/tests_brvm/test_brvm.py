@@ -175,3 +175,63 @@ def test_dashboard_brvm_fcfa_et_import(moteur, cal, regles):
     r = c.post("/import-cours/apercu", data={"csrf": jeton, "origine": "test"},
                files={"fichier": ("x.pdf", b"%PDF-1.4", "application/pdf")})
     assert "Refusé" in r.text
+
+
+# --- export Richbourse (.xls) : lecture des lignes (données FICTIVES) ----------------------
+ENTETE_RB = ["Date", "Variation", "Valeur", "Volume Devise Total", "Cours Ajuste", "Volume Ajuste Total",
+             "Cours Normal", "Volume Normal Total"]
+
+
+def lignes_rb(n=5, facteur_avant=10, jour_split=2):
+    from app.data.import_cours import lire_richbourse  # noqa
+    rows, prix = [ENTETE_RB], 1000.0
+    for i in range(n):
+        d = date(2026, 11, 2 + i)
+        if d.weekday() >= 5:
+            continue
+        var = 0.0 if len(rows) == 1 else 1.0
+        prix = prix * (1 + var / 100)
+        normal = prix * (facteur_avant if i < jour_split else 1)
+        rows.append([d.isoformat(), var, prix * 100, prix * 100, round(prix, 4), 100.0, round(normal, 4), 100.0])
+    return rows
+
+
+def test_richbourse_lecture_et_fractionnement_detecte(cal):
+    from app.data.import_cours import lire_richbourse
+    ap = lire_richbourse(lignes_rb(), "snts", cal.seuil_variation_pct)
+    assert ap.tickers == ["SNTS"] and all(b.ouverture is None and b.cloture for b in ap.barres)
+    assert any("fractionnement" in a for a in ap.infos) and not ap.alertes
+
+
+def test_richbourse_sans_ticker_ou_format_change_refuse(cal):
+    from app.data.import_cours import lire_richbourse
+    with pytest.raises(ImportRefuse, match="ticker"):
+        lire_richbourse(lignes_rb(), "", cal.seuil_variation_pct)
+    rows = lignes_rb()
+    rows[0] = ["Date", "Cours"]
+    with pytest.raises(ImportRefuse, match="Colonnes absentes"):
+        lire_richbourse(rows, "SNTS", cal.seuil_variation_pct)
+
+
+def test_richbourse_indice(cal):
+    from app.data.import_cours import lire_richbourse
+    ap = lire_richbourse(lignes_rb(), "BRVMC", cal.seuil_variation_pct)
+    assert not ap.barres and ap.indices and ap.indices[0][0] == "BRVMC"
+
+
+def test_lab_clotures_seulement(moteur, cal, regles):
+    """Données sans ouverture/plus haut/plus bas : Lab achète et vend sur les clôtures."""
+    from app.agents.lab import construire_params, simuler
+    from app.data.bvc import Barre
+    from datetime import timedelta
+    seances, d = [], date(2025, 1, 6)
+    while len(seances) < 40:
+        if d.weekday() < 5:
+            seances.append(d)
+        d += timedelta(days=1)
+    closes = [100.0] * 20 + [99.0, 105.0, 106.0, 90.0] + [90.0] * 16
+    bs = [Barre("AAAA", d, None, None, None, c, 1e7, 1000, 0) for d, c in zip(seances, closes)]
+    p = construire_params(regles, 2)[0]
+    r = simuler({"AAAA": bs}, {"AAAA": "X"}, p, seances[0], seances[-1])
+    assert r.trades and r.trades[0].prix_entree == pytest.approx(106.0 * (1 + p.slippage_pct / 100))
+    assert r.trades[0].motif == "stop (vu à la clôture)"

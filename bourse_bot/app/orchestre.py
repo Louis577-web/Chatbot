@@ -122,8 +122,8 @@ def cycle(moteur: Engine, regles: dict, cal: Calendrier, client: ClientBVC, tg: 
         bas = {}
         with moteur.connect() as c:
             for b in c.execute(select(barres).where(barres.c.seance == seance)).mappings():
-                if b["plus_bas"] is not None:
-                    bas[b["ticker"]] = b["plus_bas"]
+                if b["plus_bas"] is not None or b["cloture"] is not None:
+                    bas[b["ticker"]] = b["plus_bas"] if b["plus_bas"] is not None else b["cloture"]
         for a in verifier_stops(ctx, bas, quand):
             coord.poster(quand, "🚨 STOP TOUCHÉ (PAPER)", a, "urgent", cle=f"stopp-{a[:40]}-{seance}")
     propositions_sortie(ctx, seance, quand)

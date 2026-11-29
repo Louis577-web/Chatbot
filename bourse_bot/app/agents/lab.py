@@ -177,10 +177,11 @@ def simuler(barres: dict[str, list[Barre]], secteurs: dict[str, str], p: Params,
         # 1) entrées prévues (signal de la veille) à l'ouverture
         for t in entrees_prevues:
             b = parjour[t].get(d)
-            if t in positions or b is None or b.ouverture is None or b.volume_mad <= 0:
+            px = (b.ouverture if b.ouverture is not None else b.cloture) if b else None   # clôtures seules : achat à la clôture
+            if t in positions or b is None or px is None or b.volume_mad <= 0:
                 refuser("pas d'échange le lendemain du signal")
                 continue
-            prix = b.ouverture * (1 + p.slippage_pct / 100)
+            prix = px * (1 + p.slippage_pct / 100)
             q = math.floor(val_veille * p.risque_pct / 100 / (prix * p.stop_pct / 100))
             q = min(q, math.floor(val_veille * p.expo_valeur_pct / 100 / prix))
             expo_sect = sum(tr.quantite * dernier_cours.get(x, tr.prix_entree)
@@ -203,11 +204,23 @@ def simuler(barres: dict[str, list[Barre]], secteurs: dict[str, str], p: Params,
         # 2) sorties
         for t in list(positions):
             tr, b = positions[t], parjour[t].get(d)
-            if b is None or b.ouverture is None or b.plus_bas is None or b.plus_haut is None or b.volume_mad <= 0:
+            if b is None or b.cloture is None or b.volume_mad <= 0:
                 continue                                    # pas d'échange : impossible de vendre
             stop = tr.prix_entree * (1 - p.stop_pct / 100)
             cible = tr.prix_entree * (1 + p.objectif_pct / 100) if p.objectif_pct else None
-            if t in sortie_prevue:
+            if b.ouverture is None or b.plus_bas is None or b.plus_haut is None:
+                # données « clôtures seulement » : tout se décide et s'exécute sur la clôture
+                c = b.cloture
+                if t in sortie_prevue:
+                    vendre(t, i, c * (1 - p.slippage_pct / 100), "sortie prévue (moyenne ou durée)")
+                    continue
+                if c <= stop:
+                    vendre(t, i, c * (1 - p.slippage_pct / 100), "stop (vu à la clôture)")
+                    continue
+                if cible and c >= cible:
+                    vendre(t, i, c * (1 - p.slippage_pct / 100), "objectif atteint (clôture)")
+                    continue
+            elif t in sortie_prevue:
                 vendre(t, i, b.ouverture * (1 - p.slippage_pct / 100), "sortie prévue (moyenne ou durée)")
             elif b.ouverture <= stop:
                 vendre(t, i, b.ouverture * (1 - p.slippage_pct / 100), "GAP sous le stop : vendu à l'ouverture")
@@ -215,7 +228,7 @@ def simuler(barres: dict[str, list[Barre]], secteurs: dict[str, str], p: Params,
                 vendre(t, i, stop * (1 - p.slippage_pct / 100), "stop touché")
             elif cible and b.plus_haut >= cible:
                 vendre(t, i, max(b.ouverture, cible), "objectif atteint")
-            else:
+            if t in positions:
                 if p.sortie_sous_mm and i >= p.n_mm - 1 and closes[t][i] is not None:
                     fen = closes[t][i - p.n_mm + 1:i + 1]
                     if all(c is not None for c in fen) and closes[t][i] < sum(fen) / p.n_mm:
@@ -272,6 +285,10 @@ def hypotheses(regles: dict, source_indice: str) -> list[str]:
         "Signal à la clôture, achat à l'ouverture du lendemain ; slippage de "
         f"{regles.get('lab', {}).get('slippage_pct', 0.5)} % à l'achat et à la vente (estimation).",
         "Stop et objectif touchés le même jour : on suppose le stop (cas le pire). Gap sous le stop : vente à l'ouverture.",
+        "Si la source ne donne que les CLÔTURES (ex. export Richbourse) : achat à la clôture du lendemain du signal, "
+        "stops et objectifs vérifiés uniquement sur la clôture (un stop franchi en séance puis remonté n'est pas vu).",
+        "Cours ajustés des fractionnements mais PAS des dividendes : un détachement de dividende apparaît comme une baisse "
+        "(peut déclencher un stop) et le dividende n'est pas compté dans le gain.",
         f"Frais par ordre ({'vérifiés' if f.get('verifie') else 'ESTIMATIONS'}) : courtage {f['courtage_pct_ht']} % HT, "
         f"Bourse {f['commission_bourse_pct_ht']} % HT, règlement-livraison {f['reglement_livraison_pct_ht']} % HT, "
         f"TVA {f['tva_pct']} %. Frais fixes : tenue de compte {f.get('tenue_compte_an_ht', 0)} HT/an, "

@@ -16,16 +16,22 @@
     {% if inconnus %}<p>Hors de ta liste surveillée (enregistrées quand même) : {{ inconnus|join(', ') }}</p>{% endif %}
     {% if apercu.alertes %}<div class="rapprochement ecart">⚠️ {{ apercu.alertes|length }} variation(s) impossible(s) détectée(s) —
       Lab écartera ces valeurs :<ul>{% for a in apercu.alertes[:10] %}<li>{{ a }}</li>{% endfor %}</ul></div>{% endif %}
+    {% if apercu.infos %}<div class="rapprochement neutre">ℹ️ {% for i in apercu.infos %}{{ i }}<br>{% endfor %}</div>{% endif %}
     <form method="post" action="/import-cours/confirmer"><input type="hidden" name="csrf" value="{{ jeton(request) }}">
       <button>Valider l'import</button> <a href="/import-cours">Annuler</a></form>
   {% endif %}
   <form method="post" action="/import-cours/apercu" enctype="multipart/form-data" class="filtres">
     <input type="hidden" name="csrf" value="{{ jeton(request) }}">
-    <label>Fichier CSV <input type="file" name="fichier" accept=".csv,.txt" required></label>
+    <label>Fichier (export Richbourse .xls ou CSV) <input type="file" name="fichier" accept=".xls,.csv,.txt" required></label>
+    <label>Ticker (obligatoire pour un export Richbourse) <input name="ticker" placeholder="ex. SNTS ou BRVMC" autocapitalize="characters"></label>
     <label>Origine des données <input name="origine" placeholder="ex. Richbourse" required></label>
     <button>Voir l'aperçu</button>
   </form>
-  <h2>Format attendu (provisoire, sera adapté à ton premier vrai export)</h2>
+  <h2>Formats acceptés</h2>
+  <p><b>Export Richbourse (.xls)</b> : une action par fichier (« Cours historiques », bouton d'export). Indique son ticker.
+     Le bot utilise le « Cours Ajusté » (corrigé des fractionnements, <b>pas des dividendes</b>) et le volume.
+     Ce format ne contient que les clôtures : les stops sont donc vérifiés sur la clôture.</p>
+  <p><b>CSV simple</b> :</p>
   <pre>date;ticker;ouverture;plus_haut;plus_bas;cloture;volume_titres
 2026-11-27;AAAA;1000;1010;990;1005;1234    (valeurs FICTIVES)
 2026-11-27;BRVMC;;;;400,00;            (valeurs FICTIVES)</pre>

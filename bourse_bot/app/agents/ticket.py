@@ -271,13 +271,16 @@ def executer_paper(ctx: Contexte, seance: date, quand: datetime) -> list[str]:
         with ctx.moteur.connect() as c:
             b = c.execute(select(barres).where(barres.c.ticker == t["ticker"], barres.c.seance == seance)).mappings().first()
         src = "simulation PAPER sur cours officiels"
-        if b is None or b["ouverture"] is None or b["plus_bas"] is None or (b["volume_mad"] or 0) <= 0:
+        if b is None or b["cloture"] is None or (b["volume_mad"] or 0) <= 0:
             msgs.append(confirmer(ctx, t["id"], "NON_EXECUTE", 0, None, None, quand, src + " (pas d'échange)"))
             continue
-        if t["sens"] == "ACHAT" and b["plus_bas"] <= t["prix_limite"]:
-            prix = min(b["ouverture"], t["prix_limite"])
-        elif t["sens"] == "VENTE" and b["plus_haut"] >= t["prix_limite"]:
-            prix = max(b["ouverture"], t["prix_limite"])
+        bas = b["plus_bas"] if b["plus_bas"] is not None else b["cloture"]       # clôtures seules : prudence
+        haut = b["plus_haut"] if b["plus_haut"] is not None else b["cloture"]
+        ouv = b["ouverture"] if b["ouverture"] is not None else b["cloture"]
+        if t["sens"] == "ACHAT" and bas <= t["prix_limite"]:
+            prix = min(ouv, t["prix_limite"])
+        elif t["sens"] == "VENTE" and haut >= t["prix_limite"]:
+            prix = max(ouv, t["prix_limite"])
         else:
             msgs.append(confirmer(ctx, t["id"], "NON_EXECUTE", 0, None, None, quand, src + " (limite non atteinte)"))
             continue
@@ -352,8 +355,9 @@ def propositions_sortie(ctx: Contexte, seance: date, quand: datetime) -> list[in
         if b is None or b["seance"] != seance:
             continue
         motif = None
-        if plan["objectif"] and b["plus_haut"] is not None and b["plus_haut"] >= plan["objectif"]:
-            motif = f"objectif {plan['objectif']} {DEVISE} atteint (plus haut du jour {b['plus_haut']} {DEVISE})"
+        haut = b["plus_haut"] if b["plus_haut"] is not None else b["cloture"]
+        if plan["objectif"] and haut >= plan["objectif"]:
+            motif = f"objectif {plan['objectif']} {DEVISE} atteint (plus haut connu du jour {haut} {DEVISE})"
         elif (seance - plan["entree"]).days >= jeu["duree_max_semaines"] * 7:
             motif = f"durée maximale de {jeu['duree_max_semaines']} semaines atteinte"
         if motif:

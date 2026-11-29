@@ -509,21 +509,21 @@ def create_app(moteur: Engine | None = None, cal: Calendrier | None = None,
 
     @app.post("/import-cours/apercu", response_class=HTMLResponse)
     async def apercu_import(request: Request, fichier: UploadFile = File(...), origine: str = Form(""),
-                            csrf: str = Form("")):
+                            ticker: str = Form(""), csrf: str = Form("")):
         if (r := exiger(request)):
             return r
         import base64
-        from ..data.import_cours import ImportRefuse, lire
+        from ..data.import_cours import ImportRefuse, lire_auto
         if not verifier_jeton(request, csrf):
             return RedirectResponse("/import-cours?msg=Formulaire+expir%C3%A9", status_code=303)
         contenu = await fichier.read()
         if len(contenu) > 10_000_000:
             return page(request, "import_cours.html", apercu=None, erreur="Fichier trop gros (10 Mo max).", msg="")
         try:
-            ap = lire(contenu, cal.seuil_variation_pct)
+            ap = lire_auto(contenu, cal.seuil_variation_pct, ticker)
         except ImportRefuse as e:
             return page(request, "import_cours.html", apercu=None, erreur=str(e), msg="")
-        request.session["import_attente"] = {"b64": base64.b64encode(contenu).decode(),
+        request.session["import_attente"] = {"b64": base64.b64encode(contenu).decode(), "ticker": ticker,
                                              "nom": fichier.filename or "fichier",
                                              "origine": origine.strip()[:80] or "origine non précisée"}
         inconnus = sorted(set(ap.tickers) - {a["ticker"] for a in regles_loader().get("actions_surveillees") or []})
@@ -535,11 +535,11 @@ def create_app(moteur: Engine | None = None, cal: Calendrier | None = None,
             return r
         import base64
         from urllib.parse import quote
-        from ..data.import_cours import enregistrer, lire
+        from ..data.import_cours import enregistrer, lire_auto
         att = request.session.pop("import_attente", None)
         if not verifier_jeton(request, csrf) or not att:
             return RedirectResponse("/import-cours?msg=Aucun+import+en+attente", status_code=303)
-        ap = lire(base64.b64decode(att["b64"]), cal.seuil_variation_pct)
+        ap = lire_auto(base64.b64decode(att["b64"]), cal.seuil_variation_pct, att.get("ticker", ""))
         quand = horloge()
         source = f"Export {att['origine']} importé manuellement le {vers_casa(quand):%d/%m/%Y %H:%M} ({att['nom']})"
         return RedirectResponse(f"/import-cours?msg={quote(enregistrer(moteur, ap, source, quand))}", status_code=303)
