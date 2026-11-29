@@ -13,7 +13,7 @@ mode:
   actuel: PAPER
 
 capital:
-  depart_mad: 120000        # PROVISOIRE : ≈ 2 000 MAD convertis (taux estimé, non vérifié) — en FCFA
+  depart_mad: 200000        # en FCFA — 29/11/2026 : « 200 à 300 000 » ; borne BASSE retenue (la plus prudente pour les frais)
   devise: FCFA
 
 marche:
