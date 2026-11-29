@@ -75,7 +75,9 @@ class Coordinateur:
                      + (f"Stop : {p['stop']:.2f} {DEVISE} · Risque : {p['risque_mad']} {DEVISE} ({p['risque_pct']} %) · "
                         f"si gap : {p['risque_gap_mad']} {DEVISE}\n" if p["stop"] else "")
                      + f"Raison : {p['raison']}\nShield : AUTORISÉ.\n"
-                     + f"⚠️ Règle NON validée par Lab (mode PAPER, pour observer).\n"
+                     + (f"Stratégie {ctx_strat} : positive en backtest mais NON prouvée (mode PAPER).\n"
+                        if (ctx_strat := (self.ctx.regles.get("strategie") or {}).get("active")) and ctx_strat in p["regle"]
+                        else "⚠️ Règle NON validée par Lab (mode PAPER, pour observer).\n")
                      + f"Sans réponse, la proposition expire le {exp:%d/%m à %H:%M}.")
             self.poster(quand, f"🟡 Accord demandé — proposition #{p['id']}", texte, "info",
                         cle=f"accord-{p['id']}", boutons=[("✅ Approuver", f"ok:{p['id']}"), ("❌ Refuser", f"non:{p['id']}")])

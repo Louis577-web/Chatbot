@@ -25,4 +25,4 @@ MARCHE=BRVM .venv/bin/uvicorn app.web.main:create_app --factory --port 8000   # 
 MARCHE=BRVM .venv/bin/python -m app.worker               # fonctionnement continu
 ```
 
-État : **passage à la BRVM — en attente du mini-entretien (capital, prix max, liste d'actions).**
+État : **BRVM — stratégie S2 « Panier + tendance » active en PAPER (choisie le 29/11/2026)**. Prochaine étape : mise en ligne 24/7 (Phase 5).

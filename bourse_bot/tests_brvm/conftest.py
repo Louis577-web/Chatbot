@@ -27,6 +27,20 @@ def regles():
     r = copy.deepcopy(charger_regles())
     r["actions_surveillees"] = [{"ticker": "AAAA", "nom": "Société fictive A", "secteur": "Banques"},
                                 {"ticker": "BBBB", "nom": "Société fictive B", "secteur": "Industrie"}]
+    # ces tests portent sur la RÈGLE INITIALE (croisement MM20/50, stop fixe) : on la fige ici
+    r["entree"]["moyennes_a_tester_jours"] = [20, 50]
+    r["risque"]["stop_obligatoire"] = True
+    r.pop("strategie", None)
+    return r
+
+
+@pytest.fixture
+def regles_s2():
+    """Règles réelles avec la stratégie S2 active (choisie le 29/11/2026)."""
+    r = copy.deepcopy(charger_regles())
+    r["actions_surveillees"] = [{"ticker": t, "nom": f"Société fictive {t}", "secteur": s}
+                                for t, s in [("AAAA", "Banques"), ("BBBB", "Industrie"), ("CCCC", "Agro"),
+                                             ("DDDD", "Services"), ("EEEE", "Télécoms"), ("FFFF", "Énergie")]]
     return r
 
 

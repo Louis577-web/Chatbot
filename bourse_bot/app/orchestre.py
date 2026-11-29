@@ -126,12 +126,21 @@ def cycle(moteur: Engine, regles: dict, cal: Calendrier, client: ClientBVC, tg: 
                     bas[b["ticker"]] = b["plus_bas"] if b["plus_bas"] is not None else b["cloture"]
         for a in verifier_stops(ctx, bas, quand):
             coord.poster(quand, "🚨 STOP TOUCHÉ (PAPER)", a, "urgent", cle=f"stopp-{a[:40]}-{seance}")
-    propositions_sortie(ctx, seance, quand)
+    strat = regles.get("strategie") or {}
+    if strat.get("type") == "tendance":
+        from .agents.strategie import alertes_risque, est_fin_de_mois, proposer_reequilibrage
+        for a in alertes_risque(ctx, quand):
+            coord.poster(quand, "⚠️ Alerte de risque (sans vente)", a, "urgent",
+                         cle="risque-" + hashlib.sha1(a[:50].encode()).hexdigest()[:10] + f"-{seance}")
+        if est_fin_de_mois(cal, seance) and r.statut == "termine":
+            proposer_reequilibrage(ctx, seance, quand)
+    else:
+        propositions_sortie(ctx, seance, quand)
     raison = verifier_limites_pertes(moteur, regles, cal, ctx.pf, quand)
     if raison:
         coord.poster(quand, "🛑 Shield : nouveaux tickets suspendus", f"{raison}. Rien ne repartira sans ton accord "
                      "(bouton « Réactiver » sur la page Shield).", "urgent", cle=f"limite-{seance}")
-    if r.statut == "termine":
+    if r.statut == "termine" and strat.get("type") != "tendance":
         creer_propositions_achat(ctx, seance, quand)
     coord.resume_soir(seance, quand, r.message)
     coord.demander_accords(quand)

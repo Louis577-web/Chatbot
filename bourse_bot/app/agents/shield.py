@@ -169,23 +169,36 @@ def controler(moteur: Engine, regles: dict, cal: Calendrier, pf: Portefeuille, p
         ctrl("Valeur autorisée", prop.ticker in actions, "dans ma liste" if prop.ticker in actions else "hors de ma liste")
         ctrl("Prix maximum", prop.prix_limite <= regles["filtres"]["prix_max_par_action_mad"],
              f"{prop.prix_limite} {DEVISE} (max {regles['filtres']['prix_max_par_action_mad']} {DEVISE})")
-        ctrl("Stop présent", prop.stop is not None and 0 < prop.stop < prop.prix_limite,
-             f"stop {prop.stop}" if prop.stop else "AUCUN STOP")
-        if ok_q and prop.stop and 0 < prop.stop < prop.prix_limite:
+        strat = regles.get("strategie") or {}
+        mode_tendance = strat.get("type") == "tendance" and not regles["risque"].get("stop_obligatoire", True)
+        if mode_tendance:
+            ctrl("Stop de tendance", True, f"vente si la clôture de fin de mois passe sous la moyenne "
+                 f"{strat.get('moyenne_jours')} séances (stratégie {strat.get('active')}, accord écrit du 29/11/2026)")
+        else:
+            ctrl("Stop présent", prop.stop is not None and 0 < prop.stop < prop.prix_limite,
+                 f"stop {prop.stop}" if prop.stop else "AUCUN STOP")
+        if ok_q and (mode_tendance or (prop.stop and 0 < prop.stop < prop.prix_limite)):
             montant = prop.quantite * prop.prix_limite
             f_achat = frais_ordre(montant, regles["frais"])["total"]
-            f_vente = frais_ordre(prop.quantite * prop.stop, regles["frais"])["total"]
             cours = {t: (vues.dernier_cours(moteur, t) or {}).get("cloture", p.prix_revient)
                      for t, p in positions.items()}
             capital = pf.cash_total() + sum(positions[t].quantite * c for t, c in cours.items())
-            v.risque_mad = round(prop.quantite * (prop.prix_limite - prop.stop) + f_achat + f_vente, 2)
-            v.risque_pct = round(v.risque_mad / capital * 100, 2)
-            v.risque_gap_mad = round(prop.quantite * (prop.prix_limite - prop.stop * (1 - cal.seuil_variation_pct / 100))
-                                     + f_achat + f_vente, 2)
-            max_r = regles["risque"]["risque_par_trade_pct"]
-            ctrl("Risque par trade", v.risque_pct <= max_r,
-                 f"{v.risque_mad} {DEVISE} = {v.risque_pct} % du capital (max {max_r} %) ; "
-                 f"si gap de {cal.seuil_variation_pct:g} % sous le stop : {v.risque_gap_mad} {DEVISE}")
+            if mode_tendance:
+                # risque affiché : ce que coûterait une baisse jusqu'à l'alerte (-15 %) puis une vente
+                alerte = (strat.get("alertes") or {}).get("perte_par_action_pct", 15)
+                v.risque_mad = round(montant * alerte / 100 + f_achat + frais_ordre(montant, regles["frais"])["total"], 2)
+                v.risque_pct = round(v.risque_mad / capital * 100, 2)
+                v.risque_gap_mad = None
+            else:
+                f_vente = frais_ordre(prop.quantite * prop.stop, regles["frais"])["total"]
+                v.risque_mad = round(prop.quantite * (prop.prix_limite - prop.stop) + f_achat + f_vente, 2)
+                v.risque_pct = round(v.risque_mad / capital * 100, 2)
+                v.risque_gap_mad = round(prop.quantite * (prop.prix_limite - prop.stop * (1 - cal.seuil_variation_pct / 100))
+                                         + f_achat + f_vente, 2)
+                max_r = regles["risque"]["risque_par_trade_pct"]
+                ctrl("Risque par trade", v.risque_pct <= max_r,
+                     f"{v.risque_mad} {DEVISE} = {v.risque_pct} % du capital (max {max_r} %) ; "
+                     f"si gap de {cal.seuil_variation_pct:g} % sous le stop : {v.risque_gap_mad} {DEVISE}")
             dispo = pf.cash_disponible(prop.seance_visee)
             ctrl("Cash disponible", montant + f_achat <= dispo,
                  f"besoin {montant + f_achat:.2f} {DEVISE}, disponible {dispo:.2f} {DEVISE} (ventes non réglées exclues)")

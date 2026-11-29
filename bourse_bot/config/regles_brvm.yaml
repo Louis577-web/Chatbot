@@ -45,9 +45,28 @@ filtres:
   part_max_du_volume_moyen_pct: 5
   alerte_si_aucun_echange_seances: 3
 
+# ---------------------------------------------------------------------
+#  STRATÉGIE ACTIVE — choisie le 29/11/2026 (« ok 2 ») après les tests de Lab
+#  S2 « Panier + tendance » : chaque FIN DE MOIS, on détient à parts égales les
+#  actions de la liste dont la clôture est au-dessus de leur moyenne 100 séances ;
+#  les autres sont vendues (= stop de tendance). Plafonds : 20 %/valeur, 40 %/secteur.
+#  Pas d'ordre de moins de 2 % du portefeuille. Paramètres fixés AVANT les tests.
+#  Accord écrit du 29/11/2026 : ce stop de tendance REMPLACE le stop fixe de -7 %
+#  et le risque de 1 % par trade de la règle initiale (qui perdait en backtest).
+# ---------------------------------------------------------------------
+strategie:
+  active: S2_panier_tendance
+  type: tendance
+  moyenne_jours: 100
+  ordre_min_pct: 2.0
+  alertes:                            # alertes SANS vente automatique
+    perte_par_action_pct: 15          # une action perd plus de 15 % depuis son achat
+    baisse_portefeuille_pct: 20       # le portefeuille perd plus de 20 % depuis son plus haut
+
+# Signaux de Scout (information) : passage au-dessus de la moyenne utilisée par la stratégie
 entree:
   type: croisement_moyenne_mobile
-  moyennes_a_tester_jours: [20, 50]
+  moyennes_a_tester_jours: [100]
 
 sorties_a_tester:
   jeu_1_le_mien:
@@ -65,8 +84,8 @@ sorties_a_tester:
     duree_max_semaines: 8
 
 risque:
-  risque_par_trade_pct: 1.0
-  stop_obligatoire: true
+  risque_par_trade_pct: 1.0          # ancienne règle (utilisée seulement par les tests de Lab de la règle initiale)
+  stop_obligatoire: false            # 29/11/2026 : remplacé par le stop de tendance de la stratégie S2
 
 limites_shield:
   perte_max_jour_pct: -3

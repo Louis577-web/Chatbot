@@ -11,7 +11,8 @@
     <p>Prix limite <b>{{ p.prix_limite|mad }}</b>{% if p.stop %} · stop <b>{{ p.stop|mad }}</b>{% endif %}{% if p.objectif %} · objectif {{ p.objectif|mad }}{% endif %}
       · séance du {{ p.seance_visee.strftime('%d/%m/%Y') }} · expire {{ p.expire_le_utc|heure }}</p>
     {% if p.risque_mad is not none %}<p>Risque : <b>{{ p.risque_mad|mad }} ({{ p.risque_pct|pct(False) }})</b> · si gap sous le stop : {{ p.risque_gap_mad|mad }}</p>{% endif %}
-    {% if p.sens == 'ACHAT' %}<p class="rouge">⚠️ Règle NON validée par Lab (perd en backtest) : proposition pour observer en PAPER.</p>{% endif %}
+    {% if 'S2_' in p.regle %}<p>Stratégie S2 « Panier + tendance » : positive en backtest sur 3 ans, mais <b>non prouvée</b> — à observer en PAPER.</p>
+    {% elif p.sens == 'ACHAT' %}<p class="rouge">⚠️ Règle NON validée par Lab (perd en backtest) : proposition pour observer en PAPER.</p>{% endif %}
     <p>Raison : {{ p.raison }}<br><small>Règle : {{ p.regle }}</small></p>
     <details><summary>Verdict de Shield</summary><ul>
       {% for nom, ok, detail in p.controles %}<li class="{{ 'vert' if ok else 'rouge' }}">{{ '✔' if ok else '✘' }} {{ nom }} — {{ detail }}</li>{% endfor %}
