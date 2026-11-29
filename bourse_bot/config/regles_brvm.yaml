@@ -28,7 +28,7 @@ marche:
 # ---------------------------------------------------------------------
 actions_surveillees:
   - {ticker: SNTS, nom: "Sonatel (Sénégal)", secteur: "Télécommunications"}
-  - {ticker: ORAC, nom: "Orange Côte d'Ivoire", secteur: "Télécommunications"}   # 17 990 FCFA > prix max : voir filtres
+  - {ticker: ORAC, nom: "Orange Côte d'Ivoire", secteur: "Télécommunications"}
   - {ticker: BOAC, nom: "Bank of Africa Côte d'Ivoire", secteur: "Banques"}
   - {ticker: BBGC, nom: "Bridge Bank Group Côte d'Ivoire", secteur: "Banques"}
   - {ticker: SIBC, nom: "Société Ivoirienne de Banque", secteur: "Banques"}
@@ -40,7 +40,7 @@ actions_surveillees:
   - {ticker: SPHC, nom: "SAPH Côte d'Ivoire (caoutchouc)", secteur: "Agroalimentaire"}
 
 filtres:
-  prix_max_par_action_mad: 15000     # en FCFA — choisi le 29/11/2026
+  prix_max_par_action_mad: 18000     # en FCFA — 15 000 choisi le 29/11/2026, porté à 18 000 pour inclure Orange CI
   volume_moyen_jours: 20
   part_max_du_volume_moyen_pct: 5
   alerte_si_aucun_echange_seances: 3
