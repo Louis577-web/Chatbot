@@ -1,0 +1,42 @@
+# =====================================================================
+#  CALENDRIER DES SÉANCES — BRVM (Abidjan)
+#  Source : https://www.brvm.org/fr/jours-feries et /fr/horaires-de-cotation (relevé le 29/11/2026)
+#  Heures en UTC (= heure d'Abidjan). Affichage aussi à l'heure de Casablanca.
+#  (*) fête mobile « à un jour près, annoncée par avis au public » => non confirmée.
+# =====================================================================
+fuseau: Africa/Abidjan
+
+horaires_normaux:
+  verifie: true
+  source: "brvm.org/fr/horaires-de-cotation, 29/11/2026 (± 60 s aléatoires)"
+  pre_negociation: "09:00-09:45"     # pré-ouverture
+  fixing_ouverture: "09:45-09:45"
+  continu: "09:45-14:00"
+  fixing_cloture: "14:00-15:00"      # pré-clôture 14h00-14h30, fixing 14h30, dernier cours jusqu'à 15h00
+
+horaires_veille_fetes:               # appliqués seulement si un avis BRVM le précise
+  verifie: true
+  continu: "09:30-11:00"
+  fixing_cloture: "11:00-12:00"
+
+horaires_ramadan:
+  periodes: []
+
+annees:
+  2026:
+    verifie: true
+    jours_feries:
+      - {date: 2026-01-01, nom: "Jour de l'an", nature: fixe, confirme: true}
+      - {date: 2026-03-17, nom: "Lendemain de la nuit du destin", nature: lunaire, confirme: true}
+      - {date: 2026-03-20, nom: "Fête du Ramadan", nature: lunaire, confirme: false}
+      - {date: 2026-04-06, nom: "Lundi de Pâques", nature: fixe, confirme: true}
+      - {date: 2026-05-01, nom: "Fête du Travail", nature: fixe, confirme: true}
+      - {date: 2026-05-14, nom: "Ascension", nature: fixe, confirme: true}
+      - {date: 2026-05-25, nom: "Lundi de Pentecôte", nature: fixe, confirme: true}
+      - {date: 2026-05-27, nom: "Fête de Tabaski", nature: lunaire, confirme: false}
+      - {date: 2026-08-07, nom: "Fête de l'Indépendance de Côte d'Ivoire", nature: fixe, confirme: true}
+      - {date: 2026-08-26, nom: "Fête de Maouloud", nature: lunaire, confirme: true}
+      - {date: 2026-12-25, nom: "Noël (libellé officiel : « Lendemain de la Noël »)", nature: fixe, confirme: true}
+  2027:
+    verifie: false
+    jours_feries: []    # NON PUBLIÉ au 29/11/2026
