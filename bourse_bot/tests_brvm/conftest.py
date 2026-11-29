@@ -46,7 +46,7 @@ def regles_s2():
 
 @pytest.fixture
 def moteur(tmp_path):
-    return creer_moteur(f"sqlite:///{tmp_path / 'brvm.sqlite3'}")
+    return _moteur_de_test(tmp_path, "brvm.sqlite3")
 
 
 def csv_fictif(cal, n=80, saut=False, jour=JOUR, avec_indice=True, volume=5000) -> bytes:
@@ -68,3 +68,17 @@ def csv_fictif(cal, n=80, saut=False, jour=JOUR, avec_indice=True, volume=5000) 
         if avec_indice:
             lignes.append(f"{d};BRVMC;;;;{400 + i * 0.1:.2f};")
     return "\n".join(lignes).encode()
+
+
+def _moteur_de_test(tmp_path, nom):
+    """SQLite par défaut ; Postgres si TEST_DATABASE_URL est défini (base remise à zéro à chaque test)."""
+    import os
+    url = os.environ.get("TEST_DATABASE_URL")
+    if not url:
+        return creer_moteur(f"sqlite:///{tmp_path / nom}")
+    from sqlalchemy import create_engine, text
+    e = create_engine(url)
+    with e.begin() as c:
+        c.execute(text("DROP SCHEMA public CASCADE; CREATE SCHEMA public"))
+    e.dispose()
+    return creer_moteur(url)

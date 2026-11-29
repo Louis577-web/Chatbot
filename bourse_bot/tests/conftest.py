@@ -38,7 +38,7 @@ def cal():
 
 @pytest.fixture
 def moteur(tmp_path):
-    return creer_moteur(f"sqlite:///{tmp_path / 'test.sqlite3'}")
+    return _moteur_de_test(tmp_path, "test.sqlite3")
 
 
 def horloge(jour: date = JOUR, hhmm: str = "16:30"):
@@ -95,3 +95,17 @@ def lire_fixture(nom: str) -> str:
 
 def fixture_live() -> dict:
     return json.loads(lire_fixture("live_fictif.json"))
+
+
+def _moteur_de_test(tmp_path, nom):
+    """SQLite par défaut ; Postgres si TEST_DATABASE_URL est défini (base remise à zéro à chaque test)."""
+    import os
+    url = os.environ.get("TEST_DATABASE_URL")
+    if not url:
+        return creer_moteur(f"sqlite:///{tmp_path / nom}")
+    from sqlalchemy import create_engine, text
+    e = create_engine(url)
+    with e.begin() as c:
+        c.execute(text("DROP SCHEMA public CASCADE; CREATE SCHEMA public"))
+    e.dispose()
+    return creer_moteur(url)

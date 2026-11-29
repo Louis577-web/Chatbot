@@ -1,0 +1,35 @@
+# Lancement complet (serveur loué) : docker compose up -d
+# Redémarrage automatique après un crash ; base Postgres et règles sur des volumes persistants.
+services:
+  base:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: bourse
+      POSTGRES_USER: bourse
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?à définir dans .env}
+    volumes: [donnees_base:/var/lib/postgresql/data]
+    healthcheck: {test: ["CMD-SHELL", "pg_isready -U bourse"], interval: 10s, retries: 5}
+  web:
+    build: .
+    command: web
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://bourse:${POSTGRES_PASSWORD}@base:5432/bourse
+    ports: ["127.0.0.1:8000:8000"]      # exposé via un proxy HTTPS (jamais en clair sur Internet)
+    volumes: [regles:/app/config]
+    depends_on: {base: {condition: service_healthy}}
+    healthcheck: {test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/sante')"], interval: 60s}
+  worker:
+    build: .
+    command: worker
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://bourse:${POSTGRES_PASSWORD}@base:5432/bourse
+    volumes: [regles:/app/config]
+    depends_on: {base: {condition: service_healthy}}
+volumes:
+  donnees_base:
+  regles:
