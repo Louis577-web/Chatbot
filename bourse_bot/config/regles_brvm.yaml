@@ -5,8 +5,6 @@
 #  MARCHÉ (ici le FCFA) : leur nom est historique.
 #
 #  Statut : BROUILLON du 29/11/2026, repris de mes règles de Casablanca.
-#  ⚠️ Les montants marqués PROVISOIRE sont une conversion ESTIMÉE de mes
-#  chiffres en dirhams : ils restent à confirmer par moi.
 # =====================================================================
 
 mode:
@@ -29,7 +27,7 @@ marche:
 actions_surveillees: []
 
 filtres:
-  prix_max_par_action_mad: 18000     # PROVISOIRE : ≈ 300 MAD convertis — en FCFA
+  prix_max_par_action_mad: 15000     # en FCFA — choisi le 29/11/2026
   volume_moyen_jours: 20
   part_max_du_volume_moyen_pct: 5
   alerte_si_aucun_echange_seances: 3
